@@ -1,9 +1,9 @@
-# Music Studio TODO
+# DDiiiNGDDoooNG TODO
 
 ## 현재 상태
 
 - 로컬 Git 저장소와 [프로젝트 지침](AGENTS.md)을 마련했다. 앱 구현은 시작 전이다.
-- 초기 설정은 [작업 로그](todo_logs/todo_log_2026-11-23.md)에 기록했다.
+- 초기 설정과 이름 변경은 [작업 로그](todo_logs/todo_log_2026-11-23.md)에 기록했다.
 
 ## 다음 작업
 
