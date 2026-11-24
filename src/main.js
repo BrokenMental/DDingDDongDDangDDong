@@ -1,71 +1,43 @@
+import { playSound } from './instruments.js';
+
 const keyboard = document.querySelector('.keyboard');
+const pads = document.querySelector('.pads');
+const instrumentButtons = document.querySelectorAll('[data-instrument]');
+const keyboardSurface = document.querySelector('[data-surface="keyboard"]');
+const drumSurface = document.querySelector('[data-surface="drums"]');
 const audioError = document.querySelector('.audio-error');
 
 const layout = [
-  { code: 'KeyA', name: 'C4', midi: 60 },
-  { code: 'KeyW', name: 'C♯4', midi: 61, offset: 1 },
-  { code: 'KeyS', name: 'D4', midi: 62 },
-  { code: 'KeyE', name: 'D♯4', midi: 63, offset: 2 },
-  { code: 'KeyD', name: 'E4', midi: 64 },
-  { code: 'KeyF', name: 'F4', midi: 65 },
-  { code: 'KeyT', name: 'F♯4', midi: 66, offset: 4 },
-  { code: 'KeyG', name: 'G4', midi: 67 },
-  { code: 'KeyY', name: 'G♯4', midi: 68, offset: 5 },
-  { code: 'KeyH', name: 'A4', midi: 69 },
-  { code: 'KeyU', name: 'A♯4', midi: 70, offset: 6 },
-  { code: 'KeyJ', name: 'B4', midi: 71 },
-  { code: 'KeyK', name: 'C5', midi: 72 },
+  { code: 'KeyA', sound: 'C4' },
+  { code: 'KeyW', sound: 'C#4', offset: 1 },
+  { code: 'KeyS', sound: 'D4' },
+  { code: 'KeyE', sound: 'D#4', offset: 2 },
+  { code: 'KeyD', sound: 'E4' },
+  { code: 'KeyF', sound: 'F4' },
+  { code: 'KeyT', sound: 'F#4', offset: 4 },
+  { code: 'KeyG', sound: 'G4' },
+  { code: 'KeyY', sound: 'G#4', offset: 5 },
+  { code: 'KeyH', sound: 'A4' },
+  { code: 'KeyU', sound: 'A#4', offset: 6 },
+  { code: 'KeyJ', sound: 'B4' },
+  { code: 'KeyK', sound: 'C5' },
 ];
 
-const notesByCode = new Map();
+const drumLayout = [
+  { code: 'KeyA', sound: 'kick', name: '킥' },
+  { code: 'KeyS', sound: 'snare', name: '스네어' },
+  { code: 'KeyD', sound: 'closedHat', name: '닫힌 하이햇' },
+  { code: 'KeyF', sound: 'openHat', name: '열린 하이햇' },
+];
+
+const keysByCode = new Map();
+const padsByCode = new Map();
 const heldInputs = new Map();
-let audioContext;
+let instrument = 'piano';
 
-const attack = 0.012;
-const release = 0.06;
-const volume = 0.07;
-
-function reportAudioError() {
-  audioError.textContent = '소리를 시작하지 못했습니다. 건반을 다시 눌러 보세요.';
-}
-
-function startVoice(midi) {
-  try {
-    audioContext ??= new AudioContext();
-    if (audioContext.state !== 'running') {
-      audioContext.resume().then(() => { audioError.textContent = ''; }, reportAudioError);
-    } else {
-      audioError.textContent = '';
-    }
-
-    const oscillator = audioContext.createOscillator();
-    const gain = audioContext.createGain();
-    const start = audioContext.currentTime;
-    oscillator.type = 'triangle';
-    oscillator.frequency.value = 440 * 2 ** ((midi - 69) / 12);
-    gain.gain.setValueAtTime(0, start);
-    gain.gain.linearRampToValueAtTime(volume, start + attack);
-    oscillator.connect(gain).connect(audioContext.destination);
-    oscillator.addEventListener('ended', () => gain.disconnect(), { once: true });
-    oscillator.start(start);
-    return { oscillator, gain, start };
-  } catch {
-    reportAudioError();
-  }
-}
-
-function stopVoice({ oscillator, gain, start }) {
-  const now = audioContext.currentTime;
-  if (audioContext.state !== 'running') {
-    oscillator.stop(now);
-    return;
-  }
-
-  const level = volume * Math.min(1, (now - start) / attack);
-  gain.gain.cancelScheduledValues(now);
-  gain.gain.setValueAtTime(level, now);
-  gain.gain.linearRampToValueAtTime(0, now + release);
-  oscillator.stop(now + release);
+function reportAudioError(error) {
+  console.error(error);
+  audioError.textContent = '소리를 시작하지 못했습니다. 건반이나 패드를 다시 눌러 보세요.';
 }
 
 function pressNote(input, note) {
@@ -75,7 +47,8 @@ function pressNote(input, note) {
   note.inputs.add(input);
   if (note.inputs.size === 1) {
     note.button.classList.add('is-pressed');
-    note.voice = startVoice(note.midi);
+    audioError.textContent = '';
+    note.releaseSound = playSound(instrument, note.sound, reportAudioError);
   }
 }
 
@@ -87,8 +60,8 @@ function releaseNote(input) {
   note.inputs.delete(input);
   if (note.inputs.size === 0) {
     note.button.classList.remove('is-pressed');
-    if (note.voice) stopVoice(note.voice);
-    note.voice = undefined;
+    note.releaseSound();
+    note.releaseSound = undefined;
   }
 }
 
@@ -96,25 +69,25 @@ function releaseAllNotes() {
   for (const input of heldInputs.keys()) releaseNote(input);
 }
 
-for (const { code, name, midi, offset } of layout) {
+function createControl({ code, sound, name = sound.replace('#', '♯'), offset }, container, controls) {
   const button = document.createElement('button');
   const key = code.slice(-1);
   button.type = 'button';
-  button.className = offset ? 'key key--black' : 'key key--white';
+  button.className = container === pads ? 'pad' : offset ? 'key key--black' : 'key key--white';
   button.setAttribute('aria-keyshortcuts', key);
   if (offset) button.style.setProperty('--offset', offset);
 
   const label = document.createElement('span');
-  label.className = 'key-note';
+  label.className = 'sound-name';
   label.textContent = name;
   const shortcut = document.createElement('kbd');
   shortcut.textContent = key;
   shortcut.setAttribute('aria-hidden', 'true');
   button.append(label, shortcut);
 
-  const note = { button, midi, inputs: new Set(), voice: undefined };
-  notesByCode.set(code, note);
-  keyboard.append(button);
+  const note = { button, sound, inputs: new Set() };
+  controls.set(code, note);
+  container.append(button);
 
   button.addEventListener('pointerdown', (event) => {
     if (event.button !== 0) return;
@@ -132,8 +105,27 @@ for (const { code, name, midi, offset } of layout) {
   });
 }
 
+for (const key of layout) createControl(key, keyboard, keysByCode);
+for (const pad of drumLayout) createControl(pad, pads, padsByCode);
+
+for (const button of instrumentButtons) {
+  button.addEventListener('click', () => {
+    const selected = button.dataset.instrument;
+    if (selected === instrument) return;
+
+    releaseAllNotes();
+    instrument = selected;
+    keyboardSurface.hidden = instrument === 'drums';
+    drumSurface.hidden = instrument !== 'drums';
+    for (const option of instrumentButtons) {
+      option.setAttribute('aria-pressed', option === button);
+    }
+  });
+}
+
 window.addEventListener('keydown', (event) => {
-  const note = notesByCode.get(event.code);
+  const controls = instrument === 'drums' ? padsByCode : keysByCode;
+  const note = controls.get(event.code);
   if (!note || event.defaultPrevented || event.isComposing || event.key === 'Process' ||
       event.ctrlKey || event.altKey || event.metaKey) return;
 

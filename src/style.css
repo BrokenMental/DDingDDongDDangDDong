@@ -38,6 +38,32 @@ p {
   line-height: 1.6;
 }
 
+.instruments {
+  display: inline-flex;
+  gap: 0.25rem;
+  margin-top: 1.5rem;
+  padding: 0.25rem;
+  border-radius: 0.75rem;
+  background: #282a36;
+}
+
+.instruments button {
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.instruments button[aria-pressed="true"] {
+  background: #bcec9e;
+  color: #202c1a;
+  font-weight: 700;
+}
+
 .keyboard {
   position: relative;
   display: flex;
@@ -48,7 +74,8 @@ p {
   background: #282a36;
 }
 
-.key {
+.key,
+.pad {
   display: grid;
   min-width: 0;
   padding: 0 0 0.65rem;
@@ -82,23 +109,56 @@ p {
   color: #faf7f2;
 }
 
-.key.is-pressed {
+.pads {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+  height: clamp(11rem, calc(34vw + 1rem), 18rem);
+  margin-top: 2rem;
+  padding: 0.5rem;
+  border-radius: 0.875rem;
+  background: #282a36;
+}
+
+.pad {
+  align-content: center;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border: 1px solid #4f556d;
+  border-radius: 0.5rem;
+  background: #35384a;
+  color: #faf7f2;
+  word-break: keep-all;
+}
+
+.key.is-pressed,
+.pad.is-pressed {
   background: #bcec9e;
   color: #202c1a;
 }
 
-.key:focus-visible {
+.key:focus-visible,
+.pad:focus-visible,
+.instruments button:focus-visible {
   outline: 3px solid #446bc4;
   outline-offset: -4px;
 }
 
-.key-note {
+.key .sound-name {
   font-size: clamp(0.65rem, 1.8vw, 0.875rem);
 }
 
-.key kbd {
+.key kbd,
+.pad kbd {
   font-size: 0.9375rem;
   font-weight: 700;
+}
+
+@media (max-width: 35rem) {
+  .pads {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .audio-error:empty {

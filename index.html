@@ -11,8 +11,18 @@
   <body>
     <main class="studio">
       <h1>DDiiiNG<span>DDoooNG</span></h1>
-      <p id="keyboard-help">화면 건반을 누르거나 건반에 표시된 키로 연주하세요.</p>
-      <div class="keyboard" role="group" aria-label="연주 건반" aria-describedby="keyboard-help"></div>
+      <div class="instruments" role="group" aria-label="악기 선택">
+        <button type="button" data-instrument="piano" aria-pressed="true">피아노</button>
+        <button type="button" data-instrument="synth" aria-pressed="false">신스</button>
+        <button type="button" data-instrument="drums" aria-pressed="false">타악기</button>
+      </div>
+      <p id="play-help">화면에서 누르거나 표시된 컴퓨터 키로 연주하세요.</p>
+      <div data-surface="keyboard">
+        <div class="keyboard" role="group" aria-label="연주 건반" aria-describedby="play-help"></div>
+      </div>
+      <div data-surface="drums" hidden>
+        <div class="pads" role="group" aria-label="드럼 패드" aria-describedby="play-help"></div>
+      </div>
       <p class="audio-error" role="status"></p>
     </main>
   </body>
