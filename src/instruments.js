@@ -1,10 +1,9 @@
-import { Filter, FMSynth, Gain, Limiter, MembraneSynth, MonoSynth, NoiseSynth, PolySynth, Sampler, Synth, getContext, start } from 'tone';
+import { Filter, FMSynth, Gain, MembraneSynth, MonoSynth, NoiseSynth, PolySynth, Sampler, Synth, WaveShaper, getContext, start } from 'tone';
 import { loadGrandSamples } from './grand-piano.js';
 
 let liveInstruments;
 let masterOutput;
 const grandRelease = 0.9;
-const liveLeadTime = 0.005;
 const playbackLookAhead = 0.025;
 
 export function bassPitch(sound) {
@@ -15,8 +14,19 @@ function shiftOctave(sound, amount) {
   return sound.replace(/\d+$/, (octave) => Number(octave) + amount);
 }
 
+function createMasterOutput() {
+  const knee = 0.5;
+  const span = 10 ** (-3 / 20) - knee;
+  // Limit peaks in the mix without buffering the signal.
+  return new WaveShaper((sample) => {
+    const magnitude = Math.abs(sample);
+    if (magnitude <= knee) return sample;
+    return Math.sign(sample) * (knee + span * Math.tanh((magnitude - knee) / span));
+  }, 2049).toDestination();
+}
+
 function createInstruments(context) {
-  masterOutput ??= new Limiter(-3).toDestination();
+  masterOutput ??= createMasterOutput();
   const output = new Gain().connect(masterOutput);
   const filters = [];
   const activeHits = new Map();
@@ -127,10 +137,6 @@ export async function prepareGrandPiano() {
   return liveInstruments.addGrand(samples);
 }
 
-function liveAudioTime(context) {
-  return context.immediate() + liveLeadTime;
-}
-
 export function playSound(instrument, sound, onError) {
   let released = false;
   let stop;
@@ -143,13 +149,13 @@ export function playSound(instrument, sound, onError) {
 
     liveInstruments ??= createInstruments(context);
     if (instrument === 'drums') {
-      liveInstruments.drums[sound](liveAudioTime(context));
+      liveInstruments.drums[sound](context.immediate());
     } else {
       const voice = grand ?? liveInstruments[instrument];
       const note = instrument === 'bass' ? bassPitch(sound) : sound;
-      const attackAt = liveAudioTime(context);
+      const attackAt = context.immediate();
       voice.triggerAttack(note, attackAt);
-      stop = () => voice.triggerRelease(note, Math.max(attackAt + 0.001, liveAudioTime(context)));
+      stop = () => voice.triggerRelease(note, Math.max(attackAt + 0.001, context.immediate()));
     }
   }
 
@@ -223,7 +229,7 @@ export function playRecording(recording, { loop, voice, onStart }, onEnd, onErro
     const startAt = context.now();
     transport.start(startAt, 0);
     // Record against the same clock time used to start a live note over the backing tracks.
-    onStart?.(() => liveAudioTime(context) - startAt);
+    onStart?.(() => context.immediate() - startAt);
   }
 
   function fail(error) {
