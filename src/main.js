@@ -1,5 +1,6 @@
 import { bassPitch, isGuitar, isSampledInstrument, playSound, prepareSampledInstrument } from './instruments.js';
 import { setupRecording } from './recording.js';
+import { createGuitarControls } from './guitar-controls.js';
 
 const keyboard = document.querySelector('.keyboard');
 const pads = document.querySelector('.pads');
@@ -46,7 +47,7 @@ const drumLayout = [
 
 const keysByCode = new Map();
 const padsByCode = new Map();
-const guitarKeys = new Map();
+const guitars = new Map();
 const heldInputs = new Map();
 const heldSounds = new Map();
 const preparedInstruments = new Set();
@@ -112,6 +113,7 @@ function releaseNote(input) {
 }
 
 function releaseAllNotes() {
+  guitars.get(instrument)?.cancel();
   for (const input of heldInputs.keys()) releaseNote(input);
 }
 
@@ -152,55 +154,21 @@ function createControl({ code, sound, name = sound.replace('#', '♯'), offset }
     pressNote(input, note);
     window.setTimeout(() => releaseNote(input), 160);
   });
-  return button;
 }
 
 keyboard.style.setProperty('--white-keys', layout.filter(({ offset }) => !offset).length);
 for (const key of layout) createControl(key, keyboard, keysByCode);
 for (const pad of drumLayout) createControl(pad, pads, padsByCode, 'pad');
 
-const chromaticNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-const openStringKeys = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH'];
-
-function pitchName(midi) {
-  return `${chromaticNames[midi % 12]}${Math.floor(midi / 12) - 1}`;
+const strumTemplate = document.querySelector('#strum-controls');
+for (const [name, tuning] of [
+  ['acoustic', [40, 45, 50, 55, 59, 64]],
+  ['bass-guitar', [28, 33, 38, 43]],
+]) {
+  const surface = document.querySelector(`[data-surface="${name}"]`);
+  surface.querySelector('.guitar-layout').append(strumTemplate.content.cloneNode(true));
+  guitars.set(name, createGuitarControls(surface, tuning, pressNote, releaseNote));
 }
-
-function createFretboard(id, tuning) {
-  const board = document.querySelector(`[data-surface="${id}"] .fretboard`);
-  const controls = new Map();
-  guitarKeys.set(id, controls);
-
-  const heading = document.createElement('div');
-  heading.className = 'fret-row fret-head';
-  heading.setAttribute('aria-hidden', 'true');
-  for (const text of ['줄', '개방', '1', '2', '3', '4', '5']) {
-    const cell = document.createElement('span');
-    cell.textContent = text;
-    heading.append(cell);
-  }
-  board.append(heading);
-
-  for (const [index, open] of tuning.entries()) {
-    const row = document.createElement('div');
-    row.className = 'fret-row';
-    const label = document.createElement('span');
-    label.className = 'string-label';
-    label.textContent = pitchName(open);
-    row.append(label);
-    for (let fret = 0; fret <= 5; fret++) {
-      const sound = pitchName(open + fret);
-      const code = fret === 0 ? openStringKeys[index] : undefined;
-      const button = createControl({ code, sound }, row, controls, 'fret');
-      const position = fret === 0 ? '개방현' : `${fret} 프렛`;
-      button.setAttribute('aria-label', `${tuning.length - index}번 줄 ${position} ${sound.replace('#', '♯')}`);
-    }
-    board.append(row);
-  }
-}
-
-createFretboard('acoustic', [40, 45, 50, 55, 59, 64]);
-createFretboard('bass-guitar', [28, 33, 38, 43]);
 
 function selectInstrument(selected) {
   if (selected === instrument) return;
@@ -212,7 +180,7 @@ function selectInstrument(selected) {
   const guitar = isGuitar(instrument);
   const activeSurface = guitar || instrument === 'drums' ? instrument : 'keyboard';
   for (const surface of surfaces) surface.hidden = surface.dataset.surface !== activeSurface;
-  playHelp.textContent = guitar ? '화면의 프렛을 누르거나 표시된 키로 개방현을 연주하세요.' : '화면에서 누르거나 표시된 컴퓨터 키로 연주하세요.';
+  playHelp.textContent = guitar ? '프렛을 고르거나 표시된 키를 잡고 줄을 쓸어요. ↑·↓ 키로도 스트럼할 수 있어요.' : '화면에서 누르거나 표시된 컴퓨터 키로 연주하세요.';
   for (const key of keysByCode.values()) {
     key.label.textContent = instrument === 'bass' ? bassPitch(key.name) : key.name;
   }
@@ -226,20 +194,33 @@ for (const button of instrumentButtons) {
 }
 
 window.addEventListener('keydown', (event) => {
-  const controls = instrument === 'drums' ? padsByCode : guitarKeys.get(instrument) ?? keysByCode;
-  const note = controls.get(event.code);
-  if (!note || event.defaultPrevented || event.isComposing || event.key === 'Process' ||
+  if (event.defaultPrevented || event.isComposing || event.key === 'Process' ||
       event.ctrlKey || event.altKey || event.metaKey) return;
 
   const target = event.composedPath()[0];
   if (target instanceof Element &&
       (target.isContentEditable || target.closest('input, textarea, select, [role="textbox"]'))) return;
 
+  const guitar = guitars.get(instrument);
+  if (guitar) {
+    if (guitar.handles(event.code)) {
+      event.preventDefault();
+      if (!event.repeat) guitar.keyDown(event.code);
+    }
+    return;
+  }
+
+  const controls = instrument === 'drums' ? padsByCode : keysByCode;
+  const note = controls.get(event.code);
+  if (!note) return;
   event.preventDefault();
   if (!event.repeat) pressNote(event.code, note);
 });
 
-window.addEventListener('keyup', (event) => releaseNote(event.code));
+window.addEventListener('keyup', (event) => {
+  guitars.get(instrument)?.keyUp(event.code);
+  releaseNote(event.code);
+});
 window.addEventListener('blur', releaseAllNotes);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) releaseAllNotes();

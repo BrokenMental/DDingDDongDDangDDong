@@ -168,10 +168,17 @@ p {
   scrollbar-color: #6b718a #282a36;
 }
 
+.guitar-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 11rem;
+  align-items: start;
+  gap: 0.5rem;
+}
+
 .fretboard {
   display: grid;
   gap: 0.25rem;
-  min-width: 22.5rem;
+  min-width: 25rem;
   padding: 0.5rem;
   border-radius: 0.875rem;
   background: #282a36;
@@ -179,7 +186,7 @@ p {
 
 .fret-row {
   display: grid;
-  grid-template-columns: 2.75rem repeat(6, minmax(0, 1fr));
+  grid-template-columns: 2.75rem repeat(6, minmax(0, 1fr)) 2.25rem;
   align-items: stretch;
   gap: 0.25rem;
 }
@@ -188,6 +195,11 @@ p {
 .string-label {
   color: #c0c4d5;
   font-size: 0.875rem;
+}
+
+.fret-head {
+  min-height: 2.25rem;
+  align-items: center;
 }
 
 .string-label {
@@ -201,7 +213,8 @@ p {
   min-height: 2.25rem;
   align-items: center;
   justify-content: center;
-  gap: 0.3rem;
+  flex-wrap: wrap;
+  gap: 0 0.3rem;
   padding: 0.2rem;
   border: 1px solid #705e50;
   border-radius: 0.35rem;
@@ -214,19 +227,85 @@ p {
   touch-action: pan-x pan-y;
 }
 
-.fret[aria-keyshortcuts] {
-  background: #35384a;
-  border-color: #596077;
-}
-
 .fret kbd {
   color: #dfc5b1;
   font-weight: 700;
 }
 
+.fret[aria-pressed="true"] {
+  background: #6a5036;
+  border-color: #f1c08e;
+}
+
+.strum-panel {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.5rem;
+  border-radius: 0.875rem;
+  background: #282a36;
+}
+
+.strum-actions,
+.strum-strings {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.strum-actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.strum-strings {
+  touch-action: none;
+  user-select: none;
+}
+
+.strum-actions button,
+.strum-string,
+.string-mute {
+  min-height: 2.25rem;
+  padding: 0.25rem;
+  border: 1px solid #596077;
+  border-radius: 0.35rem;
+  background: #35384a;
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.strum-actions button {
+  background: #513f32;
+  border-color: #a57b58;
+  white-space: nowrap;
+}
+
+.strum-string {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 0.55rem;
+  background: linear-gradient(transparent calc(50% - 1px), #5b5260 calc(50% - 1px), #5b5260 calc(50% + 1px), transparent calc(50% + 1px)), #35384a;
+  touch-action: none;
+}
+
+.strum-string kbd {
+  padding: 0 0.2rem;
+  border-radius: 0.15rem;
+  background: #282a36;
+  color: #faf7f2;
+  font-weight: 700;
+}
+
+.string-mute[aria-pressed="true"],
+.strum-string.is-muted {
+  opacity: 0.55;
+}
+
 .key.is-pressed,
 .pad.is-pressed,
-.fret.is-pressed {
+.fret.is-pressed,
+.strum-string.is-pressed {
   background: #bcec9e;
   color: #202c1a;
 }
@@ -238,6 +317,8 @@ p {
 .key:focus-visible,
 .pad:focus-visible,
 .fret:focus-visible,
+.strum-panel button:focus-visible,
+.string-mute:focus-visible,
 .instruments button:focus-visible {
   outline: 3px solid #446bc4;
   outline-offset: -4px;
@@ -525,6 +606,10 @@ p {
 
   .pads {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .guitar-layout {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .timeline-header,

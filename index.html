@@ -52,11 +52,19 @@
         <div data-surface="drums" hidden>
           <div class="pads" role="group" aria-label="드럼 패드" aria-describedby="play-help"></div>
         </div>
-        <div class="fretboard-viewport" data-surface="acoustic" hidden>
-          <div class="fretboard" role="group" aria-label="통기타 지판" aria-describedby="play-help"></div>
+        <div data-surface="acoustic" hidden>
+          <div class="guitar-layout">
+            <div class="fretboard-viewport">
+              <div class="fretboard" role="group" aria-label="통기타 지판" aria-describedby="play-help"></div>
+            </div>
+          </div>
         </div>
-        <div class="fretboard-viewport" data-surface="bass-guitar" hidden>
-          <div class="fretboard" role="group" aria-label="베이스 기타 지판" aria-describedby="play-help"></div>
+        <div data-surface="bass-guitar" hidden>
+          <div class="guitar-layout">
+            <div class="fretboard-viewport">
+              <div class="fretboard" role="group" aria-label="베이스 기타 지판" aria-describedby="play-help"></div>
+            </div>
+          </div>
         </div>
         <div class="instruments" role="group" aria-label="악기 선택">
           <button type="button" data-instrument="grand" aria-pressed="true">그랜드 피아노</button>
@@ -70,6 +78,15 @@
         <p class="audio-loading" role="status">그랜드 피아노 소리 불러오는 중</p>
         <p class="audio-error" role="status"></p>
       </section>
+      <template id="strum-controls">
+        <div class="strum-panel" role="group" aria-label="기타 스트럼">
+          <div class="strum-actions">
+            <button type="button" data-strum="down" aria-keyshortcuts="ArrowDown">내리기 <kbd aria-hidden="true">↓</kbd></button>
+            <button type="button" data-strum="up" aria-keyshortcuts="ArrowUp">올리기 <kbd aria-hidden="true">↑</kbd></button>
+          </div>
+          <div class="strum-strings" role="group" aria-label="줄을 누르거나 위아래로 쓸어 연주"></div>
+        </div>
+      </template>
       <template id="track-row">
         <li class="track-row">
           <div class="track-controls">
