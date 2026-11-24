@@ -1,4 +1,4 @@
-import { playSound } from './instruments.js';
+import { bassPitch, playSound } from './instruments.js';
 import { loadGrandSamples } from './grand-piano.js';
 import { setupRecording } from './recording.js';
 
@@ -99,7 +99,7 @@ function createControl({ code, sound, name = sound.replace('#', '♯'), offset }
   shortcut.setAttribute('aria-hidden', 'true');
   button.append(label, shortcut);
 
-  const note = { button, sound, inputs: new Set() };
+  const note = { button, sound, label, name, inputs: new Set() };
   controls.set(code, note);
   container.append(button);
 
@@ -133,6 +133,9 @@ for (const button of instrumentButtons) {
     audioLoading.hidden = instrument !== 'grand' || !loadingGrand;
     keyboardSurface.hidden = instrument === 'drums';
     drumSurface.hidden = instrument !== 'drums';
+    for (const key of keysByCode.values()) {
+      key.label.textContent = instrument === 'bass' ? bassPitch(key.name) : key.name;
+    }
     for (const option of instrumentButtons) {
       option.setAttribute('aria-pressed', option === button);
     }

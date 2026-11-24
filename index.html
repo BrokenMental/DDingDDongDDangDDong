@@ -15,6 +15,7 @@
         <button type="button" data-instrument="grand" aria-pressed="true">그랜드 피아노</button>
         <button type="button" data-instrument="piano" aria-pressed="false">전자 피아노</button>
         <button type="button" data-instrument="synth" aria-pressed="false">신스</button>
+        <button type="button" data-instrument="bass" aria-pressed="false">베이스</button>
         <button type="button" data-instrument="drums" aria-pressed="false">타악기</button>
       </div>
       <p id="play-help">화면에서 누르거나 표시된 컴퓨터 키로 연주하세요.</p>
@@ -24,9 +25,10 @@
       <div data-surface="drums" hidden>
         <div class="pads" role="group" aria-label="드럼 패드" aria-describedby="play-help"></div>
       </div>
-      <section class="recording" aria-label="연주 녹음과 재생">
+      <section class="recording" aria-labelledby="track-heading">
+        <h2 id="track-heading">곡 만들기</h2>
         <div class="recording-actions">
-          <button type="button" data-record>녹음</button>
+          <button type="button" data-record>트랙 녹음</button>
           <button type="button" data-play disabled>재생</button>
         </div>
         <div class="recording-options">
@@ -36,11 +38,23 @@
             <option value="grand">그랜드 피아노</option>
             <option value="piano">전자 피아노</option>
             <option value="synth">신스</option>
+            <option value="bass">베이스</option>
           </select>
           <label class="loop-option"><input type="checkbox" id="playback-loop" disabled /> 반복</label>
         </div>
+        <fieldset class="track-editor" aria-label="트랙 편집" hidden>
+          <ol class="track-list" aria-label="녹음 트랙"></ol>
+        </fieldset>
         <p class="recording-status" role="status">녹음된 연주가 없습니다.</p>
       </section>
+      <template id="track-row">
+        <li class="track-row">
+          <input type="text" data-track-name aria-label="트랙 이름" maxlength="60" spellcheck="false" />
+          <label class="track-offset">시작 <input type="number" data-track-offset min="0" step="0.1" aria-label="트랙 시작 시각(초)" /> 초</label>
+          <label class="loop-option"><input type="checkbox" data-track-mute /> 음소거</label>
+          <button type="button" data-track-delete>삭제</button>
+        </li>
+      </template>
       <p class="audio-loading" role="status">그랜드 피아노 소리 불러오는 중</p>
       <p class="audio-error" role="status"></p>
     </main>
