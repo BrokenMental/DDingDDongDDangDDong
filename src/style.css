@@ -217,6 +217,16 @@ p {
 }
 
 @media (max-width: 35rem) {
+  .instruments {
+    display: inline-grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .instruments button {
+    padding-inline: 0.5rem;
+    white-space: nowrap;
+  }
+
   .pads {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

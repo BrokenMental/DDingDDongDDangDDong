@@ -1,4 +1,5 @@
 import { playSound } from './instruments.js';
+import { loadGrandSamples } from './grand-piano.js';
 import { setupRecording } from './recording.js';
 
 const keyboard = document.querySelector('.keyboard');
@@ -7,6 +8,7 @@ const instrumentButtons = document.querySelectorAll('[data-instrument]');
 const keyboardSurface = document.querySelector('[data-surface="keyboard"]');
 const drumSurface = document.querySelector('[data-surface="drums"]');
 const audioError = document.querySelector('.audio-error');
+const audioLoading = document.querySelector('.audio-loading');
 const recorder = setupRecording();
 
 const layout = [
@@ -35,12 +37,20 @@ const drumLayout = [
 const keysByCode = new Map();
 const padsByCode = new Map();
 const heldInputs = new Map();
-let instrument = 'piano';
+let instrument = 'grand';
+let loadingGrand = true;
 
 function reportAudioError(error) {
   console.error(error);
   audioError.textContent = '소리를 시작하지 못했습니다. 건반이나 패드를 다시 눌러 보세요.';
 }
+
+loadGrandSamples().catch((error) => {
+  if (instrument === 'grand') reportAudioError(error);
+}).finally(() => {
+  loadingGrand = false;
+  audioLoading.hidden = true;
+});
 
 function pressNote(input, note) {
   if (heldInputs.has(input)) return;
@@ -119,6 +129,8 @@ for (const button of instrumentButtons) {
 
     releaseAllNotes();
     instrument = selected;
+    audioError.textContent = '';
+    audioLoading.hidden = instrument !== 'grand' || !loadingGrand;
     keyboardSurface.hidden = instrument === 'drums';
     drumSurface.hidden = instrument !== 'drums';
     for (const option of instrumentButtons) {

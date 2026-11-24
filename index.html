@@ -12,7 +12,8 @@
     <main class="studio">
       <h1>DDiiiNG<span>DDoooNG</span></h1>
       <div class="instruments" role="group" aria-label="악기 선택">
-        <button type="button" data-instrument="piano" aria-pressed="true">피아노</button>
+        <button type="button" data-instrument="grand" aria-pressed="true">그랜드 피아노</button>
+        <button type="button" data-instrument="piano" aria-pressed="false">전자 피아노</button>
         <button type="button" data-instrument="synth" aria-pressed="false">신스</button>
         <button type="button" data-instrument="drums" aria-pressed="false">타악기</button>
       </div>
@@ -32,13 +33,15 @@
           <label for="playback-voice">재생 음색</label>
           <select id="playback-voice" disabled>
             <option value="">녹음한 악기</option>
-            <option value="piano">피아노</option>
+            <option value="grand">그랜드 피아노</option>
+            <option value="piano">전자 피아노</option>
             <option value="synth">신스</option>
           </select>
           <label class="loop-option"><input type="checkbox" id="playback-loop" disabled /> 반복</label>
         </div>
         <p class="recording-status" role="status">녹음된 연주가 없습니다.</p>
       </section>
+      <p class="audio-loading" role="status">그랜드 피아노 소리 불러오는 중</p>
       <p class="audio-error" role="status"></p>
     </main>
   </body>

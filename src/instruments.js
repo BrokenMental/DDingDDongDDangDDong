@@ -1,13 +1,16 @@
-import { Filter, FMSynth, Gain, Limiter, MembraneSynth, NoiseSynth, PolySynth, Synth, getContext, start } from 'tone';
+import { Filter, FMSynth, Gain, Limiter, MembraneSynth, NoiseSynth, PolySynth, Sampler, Synth, getContext, start } from 'tone';
+import { loadGrandSamples } from './grand-piano.js';
 
 let liveInstruments;
 let masterOutput;
+const grandRelease = 0.9;
 
 function createInstruments(context) {
   masterOutput ??= new Limiter(-3).toDestination();
   const output = new Gain().connect(masterOutput);
   const filters = [];
   const activeHits = new Map();
+  let grand;
 
   const piano = new PolySynth({
     voice: FMSynth,
@@ -60,6 +63,10 @@ function createInstruments(context) {
   return {
     piano,
     synth,
+    addGrand(samples) {
+      grand ??= new Sampler({ urls: samples, volume: -9, attack: 0.003, release: grandRelease }).connect(output);
+      return grand;
+    },
     drums: {
       kick: (time) => kick.triggerAttackRelease('C2', 0.24, time),
       snare: noiseDrum(-12, 0.18, 'bandpass', 1600),
@@ -75,6 +82,7 @@ function createInstruments(context) {
           hit.dispose();
         }
         activeHits.clear();
+        grand?.dispose();
         for (const node of [piano, synth, kick, ...filters, output]) node.dispose();
       }, fade);
     },
@@ -95,13 +103,14 @@ export function playSound(instrument, sound, onError) {
   // Resume from the input event so the browser treats it as user-initiated audio.
   async function begin() {
     const context = await enableAudio();
+    const samples = instrument === 'grand' ? await loadGrandSamples() : undefined;
     if (released) return;
 
     liveInstruments ??= createInstruments(context);
     if (instrument === 'drums') {
       liveInstruments.drums[sound](context.now());
     } else {
-      const voice = liveInstruments[instrument];
+      const voice = samples ? liveInstruments.addGrand(samples) : liveInstruments[instrument];
       voice.triggerAttack(sound);
       stop = () => voice.triggerRelease(sound);
     }
@@ -135,7 +144,12 @@ export function playRecording(recording, { loop, voice }, onEnd, onError) {
     const context = await enableAudio();
     if (cancelled) return;
 
+    const needsGrand = recording.events.some(({ instrument }) => instrument !== 'drums' && (voice || instrument) === 'grand');
+    const samples = needsGrand ? await loadGrandSamples() : undefined;
+    if (cancelled) return;
+
     instruments = createInstruments(context);
+    const grand = samples && instruments.addGrand(samples);
     transport = context.transport;
     transport.loop = loop;
     if (loop) transport.setLoopPoints(0, recording.duration);
@@ -147,7 +161,9 @@ export function playRecording(recording, { loop, voice }, onEnd, onError) {
           if (instrument === 'drums') {
             instruments.drums[sound](time);
           } else {
-            instruments[voice || instrument].triggerAttackRelease(sound, duration, time);
+            const selected = voice || instrument;
+            const pitched = selected === 'grand' ? grand : instruments[selected];
+            pitched.triggerAttackRelease(sound, duration, time);
           }
         } catch (error) {
           fail(error);
@@ -161,7 +177,7 @@ export function playRecording(recording, { loop, voice }, onEnd, onError) {
       scheduled.push(transport.schedule(() => {
         stop();
         onEnd();
-      }, recording.duration + 0.4));
+      }, recording.duration + (needsGrand ? grandRelease + 0.08 : 0.4)));
     }
     transport.start(context.now(), 0);
   }
