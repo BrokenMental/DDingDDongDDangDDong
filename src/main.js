@@ -1,5 +1,4 @@
-import { bassPitch, playSound } from './instruments.js';
-import { loadGrandSamples } from './grand-piano.js';
+import { bassPitch, playSound, prepareGrandPiano } from './instruments.js';
 import { setupRecording } from './recording.js';
 
 const keyboard = document.querySelector('.keyboard');
@@ -57,7 +56,7 @@ function reportAudioError(error) {
   audioError.textContent = '소리를 시작하지 못했습니다. 건반이나 패드를 다시 눌러 보세요.';
 }
 
-loadGrandSamples().catch((error) => {
+prepareGrandPiano().catch((error) => {
   if (instrument === 'grand') reportAudioError(error);
 }).finally(() => {
   loadingGrand = false;

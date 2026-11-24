@@ -4,6 +4,8 @@ import { loadGrandSamples } from './grand-piano.js';
 let liveInstruments;
 let masterOutput;
 const grandRelease = 0.9;
+const liveLeadTime = 0.005;
+const playbackLookAhead = 0.025;
 
 export function bassPitch(sound) {
   return shiftOctave(sound, -2);
@@ -115,8 +117,18 @@ function createInstruments(context) {
 async function enableAudio() {
   const context = getContext();
   if (context.state !== 'running') await start();
-  context.lookAhead = 0.025;
+  context.lookAhead = playbackLookAhead;
   return context;
+}
+
+export async function prepareGrandPiano() {
+  const samples = await loadGrandSamples();
+  liveInstruments ??= createInstruments(getContext());
+  return liveInstruments.addGrand(samples);
+}
+
+function liveAudioTime(context) {
+  return context.immediate() + liveLeadTime;
 }
 
 export function playSound(instrument, sound, onError) {
@@ -126,17 +138,18 @@ export function playSound(instrument, sound, onError) {
   // Resume from the input event so the browser treats it as user-initiated audio.
   async function begin() {
     const context = await enableAudio();
-    const samples = instrument === 'grand' ? await loadGrandSamples() : undefined;
+    const grand = instrument === 'grand' ? await prepareGrandPiano() : undefined;
     if (released) return;
 
     liveInstruments ??= createInstruments(context);
     if (instrument === 'drums') {
-      liveInstruments.drums[sound](context.now());
+      liveInstruments.drums[sound](liveAudioTime(context));
     } else {
-      const voice = samples ? liveInstruments.addGrand(samples) : liveInstruments[instrument];
+      const voice = grand ?? liveInstruments[instrument];
       const note = instrument === 'bass' ? bassPitch(sound) : sound;
-      voice.triggerAttack(note);
-      stop = () => voice.triggerRelease(note);
+      const attackAt = liveAudioTime(context);
+      voice.triggerAttack(note, attackAt);
+      stop = () => voice.triggerRelease(note, Math.max(attackAt + 0.001, liveAudioTime(context)));
     }
   }
 
@@ -209,7 +222,8 @@ export function playRecording(recording, { loop, voice, onStart }, onEnd, onErro
     }
     const startAt = context.now();
     transport.start(startAt, 0);
-    onStart?.(() => context.now() - startAt);
+    // Record against the same clock time used to start a live note over the backing tracks.
+    onStart?.(() => liveAudioTime(context) - startAt);
   }
 
   function fail(error) {
