@@ -187,16 +187,21 @@ p {
 }
 
 .recording {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem 1rem;
+  display: grid;
+  gap: 0.75rem;
   margin-top: 1rem;
   padding: 0.75rem;
   border: 1px solid #393c4b;
   border-radius: 0.875rem;
   background: #222430;
+}
+
+.recording-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
 }
 
 .recording h2 {
@@ -229,12 +234,41 @@ p {
 
 .track-notes {
   position: relative;
-  grid-column: 1 / -1;
-  justify-self: stretch;
-  height: 3rem;
+  align-self: stretch;
+  min-height: 3.5rem;
   overflow: hidden;
   border-radius: 0.3rem;
   background: repeating-linear-gradient(90deg, #1a1b25 0, #1a1b25 calc(25% - 1px), #373a4b calc(25% - 1px), #373a4b 25%);
+}
+
+.track-clips {
+  position: absolute;
+  inset: 0;
+}
+
+.track-clips:empty::before {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #b9bdcf;
+  font-size: 0.875rem;
+  content: '빈 트랙';
+}
+
+.is-recording .track-clips:empty::before {
+  content: '녹음 중';
+}
+
+.has-playhead .track-notes::after {
+  position: absolute;
+  z-index: 1;
+  inset-block: 0;
+  left: min(var(--playhead, 0%), calc(100% - 2px));
+  width: 2px;
+  background: #ffae9c;
+  pointer-events: none;
+  content: '';
 }
 
 .track-notes.is-muted {
@@ -266,11 +300,35 @@ p {
 }
 
 .track-editor {
+  --track-controls-width: min(18rem, 45%);
   flex-basis: 100%;
   min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
+}
+
+.timeline-header,
+.track-row {
+  display: grid;
+  grid-template-columns: var(--track-controls-width) minmax(0, 1fr);
+  gap: 0.75rem;
+  padding-inline: 0.5rem;
+  border: 1px solid transparent;
+}
+
+.timeline-header {
+  margin-bottom: 0.375rem;
+  color: #c0c4d5;
+  font-size: 0.875rem;
+  text-align: left;
+}
+
+.timeline-ruler {
+  display: flex;
+  justify-content: space-between;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
 }
 
 .track-list {
@@ -282,13 +340,55 @@ p {
 }
 
 .track-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.5rem;
-  border: 1px solid #393c4b;
+  padding-block: 0.5rem;
+  border-color: #393c4b;
   border-radius: 0.5rem;
+}
+
+.track-row.is-selected {
+  border-color: #a9d98c;
+  background: #293129;
+}
+
+.track-row.is-recording {
+  border-color: #ffae9c;
+}
+
+.track-controls {
+  display: grid;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.track-title,
+.track-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.track-title [data-track-name] {
+  flex: 1 1 5rem;
+}
+
+.track-controls :is(button, input:not([type="checkbox"])) {
+  min-height: 2.25rem;
+  padding-inline: 0.45rem;
+  font-size: 0.875rem;
+}
+
+.track-controls [data-track-select][aria-pressed="true"] {
+  background: #bcec9e;
+  color: #202c1a;
+  border-color: #bcec9e;
+  font-weight: 700;
+}
+
+.track-instrument {
+  color: #c0c4d5;
+  font-size: 0.875rem;
 }
 
 .track-row input:not([type="checkbox"]) {
@@ -307,7 +407,7 @@ p {
 }
 
 .track-editor:disabled {
-  opacity: 0.7;
+  opacity: 0.9;
 }
 
 .recording button:not(:disabled),
@@ -321,8 +421,8 @@ p {
 }
 
 .recording [data-record]:not(:disabled) {
-  border-color: #bcec9e;
-  color: #bcec9e;
+  border-color: #ffae9c;
+  color: #ffd0c8;
 }
 
 .recording input {
@@ -352,15 +452,14 @@ p {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .timeline-header,
   .track-row {
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    justify-items: start;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.5rem;
   }
 
-  .track-row [data-track-name] {
-    grid-column: 1 / -1;
-    width: 100%;
+  .timeline-heading {
+    display: none;
   }
 
   .track-offset input {
@@ -371,6 +470,35 @@ p {
   .track-offset {
     gap: 0.25rem;
     white-space: nowrap;
+  }
+}
+
+@media (min-width: 48rem) and (min-height: 46rem) {
+  .studio {
+    height: 100svh;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 1rem;
+  }
+
+  .recording {
+    align-content: start;
+    margin-top: 0;
+    overflow-y: auto;
+    scroll-padding-top: 7.75rem;
+  }
+
+  .recording-toolbar {
+    position: sticky;
+    z-index: 2;
+    top: -0.75rem;
+    margin-top: -0.75rem;
+    padding: 0.75rem 0 0.25rem;
+    background: #222430;
+  }
+
+  .performance {
+    margin-top: 0;
   }
 }
 

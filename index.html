@@ -12,26 +12,33 @@
     <main class="studio">
       <h1>DDiiiNG<span>DDoooNG</span></h1>
       <section class="recording" aria-labelledby="track-heading">
-        <h2 id="track-heading">곡 만들기</h2>
-        <div class="recording-actions">
-          <button type="button" data-record>트랙 녹음</button>
-          <button type="button" data-play disabled>재생</button>
-        </div>
-        <div class="recording-options">
-          <label for="playback-voice">재생 음색</label>
-          <select id="playback-voice" disabled>
-            <option value="">녹음한 악기</option>
-            <option value="grand">그랜드 피아노</option>
-            <option value="piano">전자 피아노</option>
-            <option value="synth">신스</option>
-            <option value="bass">베이스</option>
-          </select>
-          <label class="loop-option"><input type="checkbox" id="playback-loop" disabled /> 반복</label>
+        <div class="recording-toolbar">
+          <h2 id="track-heading">곡 만들기</h2>
+          <div class="recording-actions">
+            <button type="button" data-add-track>＋ 트랙 추가</button>
+            <button type="button" data-record disabled>녹음</button>
+            <button type="button" data-play disabled>재생</button>
+          </div>
+          <div class="recording-options">
+            <label for="playback-voice">재생 음색</label>
+            <select id="playback-voice" disabled>
+              <option value="">녹음한 악기</option>
+              <option value="grand">그랜드 피아노</option>
+              <option value="piano">전자 피아노</option>
+              <option value="synth">신스</option>
+              <option value="bass">베이스</option>
+            </select>
+            <label class="loop-option"><input type="checkbox" id="playback-loop" disabled /> 반복</label>
+          </div>
+          <p class="recording-status" role="status">하단에서 악기를 고르고 트랙을 추가하세요.</p>
         </div>
         <fieldset class="track-editor" aria-label="트랙 편집" hidden>
+          <div class="timeline-header" aria-hidden="true">
+            <span class="timeline-heading">트랙</span>
+            <div class="timeline-ruler"></div>
+          </div>
           <ol class="track-list" aria-label="녹음 트랙"></ol>
         </fieldset>
-        <p class="recording-status" role="status">녹음된 연주가 없습니다.</p>
       </section>
       <section class="performance" aria-label="악기 연주">
         <p id="play-help">화면에서 누르거나 표시된 컴퓨터 키로 연주하세요.</p>
@@ -56,11 +63,19 @@
       </section>
       <template id="track-row">
         <li class="track-row">
-          <input type="text" data-track-name aria-label="트랙 이름" maxlength="60" spellcheck="false" />
-          <label class="track-offset">시작 <input type="number" data-track-offset min="0" step="0.1" aria-label="트랙 시작 시각(초)" /> 초</label>
-          <label class="loop-option"><input type="checkbox" data-track-mute /> 음소거</label>
-          <button type="button" data-track-delete>삭제</button>
-          <div class="track-notes" role="img"></div>
+          <div class="track-controls">
+            <div class="track-title">
+              <button type="button" data-track-select aria-pressed="false">선택</button>
+              <input type="text" data-track-name aria-label="트랙 이름" maxlength="60" spellcheck="false" />
+              <span class="track-instrument" data-track-instrument></span>
+            </div>
+            <div class="track-actions">
+              <label class="track-offset">시작 <input type="number" data-track-offset min="0" step="0.1" aria-label="트랙 시작 시각(초)" /> 초</label>
+              <label class="loop-option"><input type="checkbox" data-track-mute /> 음소거</label>
+              <button type="button" data-track-delete>삭제</button>
+            </div>
+          </div>
+          <div class="track-notes" role="img"><div class="track-clips"></div></div>
         </li>
       </template>
     </main>

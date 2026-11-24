@@ -25,7 +25,7 @@ function readTracks() {
     if (Array.isArray(tracks)) {
       return tracks.filter((track) => track && Number.isSafeInteger(track.id) && typeof track.name === 'string' &&
         validTime(track.offset) && validTime(track.duration) && Array.isArray(track.events) &&
-        track.events.length && track.events.every(validEvent));
+        track.events.every(validEvent));
     }
   } catch (error) {
     console.warn('Could not read saved tracks', error);
@@ -33,7 +33,8 @@ function readTracks() {
   return [];
 }
 
-export function setupRecording() {
+export function setupRecording({ getInstrument, selectInstrument }) {
+  const addButton = document.querySelector('[data-add-track]');
   const recordButton = document.querySelector('[data-record]');
   const playButton = document.querySelector('[data-play]');
   const voiceSelect = document.querySelector('#playback-voice');
@@ -41,44 +42,60 @@ export function setupRecording() {
   const trackEditor = document.querySelector('.track-editor');
   const trackList = document.querySelector('.track-list');
   const trackTemplate = document.querySelector('#track-row');
+  const ruler = document.querySelector('.timeline-ruler');
   const status = document.querySelector('.recording-status');
   const instrumentNames = new Map(Array.from(document.querySelectorAll('[data-instrument]'), (button) => [button.dataset.instrument, button.textContent]));
   const tracks = readTracks();
   const activeEvents = new Map();
-  const noteLanes = new Map();
+  const rows = new Map();
   let nextId = tracks.reduce((latest, track) => Math.max(latest, track.id), 0) + 1;
+  let selectedTrack;
   let draft;
   let stopPlayback;
+  let playbackClock;
+  let playbackDuration = 0;
+  let timelineDuration = 4;
+  let playheadFrame;
   let saveFailed = false;
 
-  function arrangement() {
+  function arrangement(exclude) {
+    const recorded = tracks.filter((track) => track !== exclude && track.events.length);
     return {
-      tracks: tracks.filter((track) => !track.muted),
-      duration: tracks.reduce((latest, track) => Math.max(latest, track.offset + track.duration), 0),
+      tracks: recorded.filter((track) => !track.muted),
+      duration: recorded.reduce((latest, track) => Math.max(latest, track.offset + track.duration), 0),
     };
   }
 
   function render() {
     const project = arrangement();
     const busy = Boolean(draft || stopPlayback);
-    recordButton.textContent = draft ? '녹음 종료' : '트랙 녹음';
-    recordButton.disabled = Boolean(stopPlayback && !draft);
+    addButton.disabled = busy;
+    recordButton.textContent = draft ? '녹음 종료' : selectedTrack?.events.length ? '다시 녹음' : '녹음';
+    recordButton.disabled = !selectedTrack || Boolean(stopPlayback && !draft);
     playButton.textContent = stopPlayback && !draft ? '재생 정지' : '재생';
     playButton.disabled = Boolean(draft) || !project.tracks.length;
     loopInput.disabled = busy || !project.tracks.length;
     voiceSelect.disabled = loopInput.disabled || !project.tracks.some(({ events }) => events.some(({ instrument }) => instrument !== 'drums'));
     trackEditor.hidden = !tracks.length;
     trackEditor.disabled = busy;
+    for (const [track, row] of rows) {
+      const selected = track === selectedTrack;
+      row.classList.toggle('is-selected', selected);
+      row.classList.toggle('is-recording', track === draft?.track);
+      row.querySelector('[data-track-select]').setAttribute('aria-pressed', selected);
+    }
 
     if (draft) {
       if (!draft.elapsed) status.textContent = '반주 준비 중';
-      else status.textContent = stopPlayback ? '반주와 함께 녹음 중' : '녹음 중';
+      else status.textContent = `${draft.track.name} · ${stopPlayback ? '반주와 함께 녹음 중' : '녹음 중'}`;
     } else if (stopPlayback) {
       status.textContent = loopInput.checked ? '반복 재생 중' : '재생 중';
     } else {
-      const summary = tracks.length ? `${tracks.length}개 트랙 · ${project.duration.toFixed(1)}초` : '녹음된 연주가 없습니다.';
+      const summary = tracks.length ? `${tracks.length}개 트랙 · ${project.duration.toFixed(1)}초` : '하단에서 악기를 고르고 트랙을 추가하세요.';
       status.textContent = saveFailed ? `${summary} · 브라우저 저장 공간을 사용할 수 없습니다.` : summary;
     }
+    cancelAnimationFrame(playheadFrame);
+    updatePlayhead();
   }
 
   function save() {
@@ -93,10 +110,17 @@ export function setupRecording() {
     render();
   }
 
-  function renderNotes() {
-    const { duration } = arrangement();
+  function renderNotes(minimumDuration = 0) {
+    timelineDuration = Math.max(4, Math.ceil(arrangement().duration), Math.ceil(minimumDuration));
+    ruler.replaceChildren(...Array.from({ length: 5 }, (_, index) => {
+      const mark = document.createElement('span');
+      mark.textContent = `${(index * timelineDuration / 4).toLocaleString('ko-KR', { maximumFractionDigits: 2 })}초`;
+      return mark;
+    }));
     for (const track of tracks) {
-      const lane = noteLanes.get(track);
+      const row = rows.get(track);
+      const lane = row.querySelector('.track-notes');
+      row.querySelector('[data-track-instrument]').textContent = instrumentNames.get(trackInstrument(track));
       lane.classList.toggle('is-muted', track.muted);
       lane.setAttribute('aria-label', `${track.name} 녹음 노트 ${track.events.length}개`);
       const heights = track.events.map(noteHeight);
@@ -110,13 +134,36 @@ export function setupRecording() {
         note.dataset.instrumentKind = event.instrument;
         note.textContent = label;
         note.title = `${label} · 시작 ${start.toFixed(2)}초 · 길이 ${event.duration.toFixed(2)}초`;
-        note.style.left = `${start / duration * 100}%`;
-        note.style.width = `${event.duration / duration * 100}%`;
+        note.style.left = `${start / timelineDuration * 100}%`;
+        note.style.width = `${event.duration / timelineDuration * 100}%`;
         note.style.setProperty('--note-y', highest === lowest ? 0.5 : (highest - heights[index]) / (highest - lowest));
         return note;
       });
-      lane.replaceChildren(...notes);
+      lane.querySelector('.track-clips').replaceChildren(...notes);
     }
+  }
+
+  function updatePlayhead() {
+    const clock = draft?.elapsed ?? playbackClock;
+    trackEditor.classList.toggle('has-playhead', Boolean(clock));
+    if (!clock) return;
+
+    let position = Math.max(0, clock());
+    if (draft && position > timelineDuration) renderNotes(position);
+    if (!draft && loopInput.checked && playbackDuration) position %= playbackDuration;
+    trackEditor.style.setProperty('--playhead', `${Math.min(position / timelineDuration * 100, 100)}%`);
+    playheadFrame = requestAnimationFrame(updatePlayhead);
+  }
+
+  function trackInstrument(track) {
+    const instrument = track.instrument ?? track.events[0]?.instrument;
+    return instrumentNames.has(instrument) ? instrument : 'grand';
+  }
+
+  function chooseTrack(track) {
+    selectedTrack = track;
+    if (track) selectInstrument(trackInstrument(track));
+    render();
   }
 
   function addRow(track) {
@@ -125,17 +172,20 @@ export function setupRecording() {
     const offset = row.querySelector('[data-track-offset]');
     const mute = row.querySelector('[data-track-mute]');
     const remove = row.querySelector('[data-track-delete]');
-    noteLanes.set(track, row.querySelector('.track-notes'));
+    const select = row.querySelector('[data-track-select]');
+    rows.set(track, row);
 
     function updateLabels() {
       row.setAttribute('aria-label', track.name);
       remove.setAttribute('aria-label', `${track.name} 삭제`);
+      select.setAttribute('aria-label', `${track.name} 선택`);
     }
 
     name.value = track.name;
     offset.value = track.offset;
     mute.checked = track.muted;
     updateLabels();
+    select.addEventListener('click', () => chooseTrack(track));
     name.addEventListener('change', () => {
       track.name = name.value.trim() || `트랙 ${track.id}`;
       name.value = track.name;
@@ -152,24 +202,28 @@ export function setupRecording() {
       save();
     });
     remove.addEventListener('click', () => {
-      const focus = row.nextElementSibling ?? row.previousElementSibling;
-      tracks.splice(tracks.indexOf(track), 1);
-      noteLanes.delete(track);
+      const index = tracks.indexOf(track);
+      tracks.splice(index, 1);
+      const neighbor = tracks[index] ?? tracks[index - 1];
+      rows.delete(track);
       row.remove();
+      if (track === selectedTrack) chooseTrack(neighbor);
       save();
-      (focus?.querySelector('[data-track-name]') ?? recordButton).focus();
+      (rows.get(neighbor)?.querySelector('[data-track-select]') ?? addButton).focus();
     });
     trackList.append(row);
   }
 
   function finishPlayback() {
     stopPlayback = undefined;
+    playbackClock = undefined;
     render();
   }
 
   function playbackError(error) {
     console.error(error);
     if (draft && !draft.elapsed) draft = undefined;
+    renderNotes();
     finishPlayback();
     status.textContent = '연주를 재생할 수 없습니다. 다시 시도해 주세요.';
   }
@@ -181,25 +235,35 @@ export function setupRecording() {
   function finishRecording() {
     stopPlayback?.();
     stopPlayback = undefined;
-    const { events, elapsed } = draft;
+    playbackClock = undefined;
+    const { track, events, elapsed } = draft;
     const end = elapsed?.() ?? 0;
     for (const event of activeEvents.values()) endEvent(event, end);
     activeEvents.clear();
     draft = undefined;
     if (!events.length) {
+      renderNotes();
       render();
       return;
     }
 
-    const id = nextId++;
-    const duration = events.reduce((latest, event) => Math.max(latest, event.start + event.duration), end);
-    const instrument = events[0].instrument;
-    const name = events.every((event) => event.instrument === instrument) ? `${instrumentNames.get(instrument)} ${id}` : `트랙 ${id}`;
-    const track = { id, name, offset: 0, muted: false, events, duration };
-    tracks.push(track);
-    addRow(track);
+    const offset = Math.min(track.offset, events[0].start);
+    track.duration = events.reduce((latest, event) => Math.max(latest, event.start + event.duration), end) - offset;
+    track.offset = offset;
+    track.events = events.map((event) => ({ ...event, start: event.start - offset }));
+    track.instrument = events[0].instrument;
+    rows.get(track).querySelector('[data-track-offset]').value = offset;
     save();
   }
+
+  addButton.addEventListener('click', () => {
+    const id = nextId++;
+    const track = { id, name: `트랙 ${id}`, instrument: getInstrument(), offset: 0, muted: false, events: [], duration: 0 };
+    tracks.push(track);
+    addRow(track);
+    chooseTrack(track);
+    save();
+  });
 
   recordButton.addEventListener('click', () => {
     if (draft) {
@@ -207,8 +271,8 @@ export function setupRecording() {
       return;
     }
 
-    draft = { events: [] };
-    const backing = arrangement();
+    draft = { track: selectedTrack, events: [] };
+    const backing = arrangement(selectedTrack);
     if (backing.tracks.length) {
       stopPlayback = playRecording(backing, {
         loop: false,
@@ -230,7 +294,16 @@ export function setupRecording() {
       stopPlayback();
       finishPlayback();
     } else {
-      stopPlayback = playRecording(arrangement(), { loop: loopInput.checked, voice: voiceSelect.value }, finishPlayback, playbackError);
+      const project = arrangement();
+      playbackDuration = project.duration;
+      stopPlayback = playRecording(project, {
+        loop: loopInput.checked,
+        voice: voiceSelect.value,
+        onStart(elapsed) {
+          playbackClock = elapsed;
+          render();
+        },
+      }, finishPlayback, playbackError);
       render();
     }
   });

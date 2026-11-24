@@ -8,7 +8,6 @@ const keyboardSurface = document.querySelector('[data-surface="keyboard"]');
 const drumSurface = document.querySelector('[data-surface="drums"]');
 const audioError = document.querySelector('.audio-error');
 const audioLoading = document.querySelector('.audio-loading');
-const recorder = setupRecording();
 
 const layout = [
   { code: 'KeyQ', sound: 'C3' },
@@ -50,6 +49,7 @@ const padsByCode = new Map();
 const heldInputs = new Map();
 let instrument = 'grand';
 let loadingGrand = true;
+const recorder = setupRecording({ getInstrument: () => instrument, selectInstrument });
 
 function reportAudioError(error) {
   console.error(error);
@@ -134,24 +134,25 @@ keyboard.style.setProperty('--white-keys', layout.filter(({ offset }) => !offset
 for (const key of layout) createControl(key, keyboard, keysByCode);
 for (const pad of drumLayout) createControl(pad, pads, padsByCode);
 
-for (const button of instrumentButtons) {
-  button.addEventListener('click', () => {
-    const selected = button.dataset.instrument;
-    if (selected === instrument) return;
+function selectInstrument(selected) {
+  if (selected === instrument) return;
 
-    releaseAllNotes();
-    instrument = selected;
-    audioError.textContent = '';
-    audioLoading.hidden = instrument !== 'grand' || !loadingGrand;
-    keyboardSurface.hidden = instrument === 'drums';
-    drumSurface.hidden = instrument !== 'drums';
-    for (const key of keysByCode.values()) {
-      key.label.textContent = instrument === 'bass' ? bassPitch(key.name) : key.name;
-    }
-    for (const option of instrumentButtons) {
-      option.setAttribute('aria-pressed', option === button);
-    }
-  });
+  releaseAllNotes();
+  instrument = selected;
+  audioError.textContent = '';
+  audioLoading.hidden = instrument !== 'grand' || !loadingGrand;
+  keyboardSurface.hidden = instrument === 'drums';
+  drumSurface.hidden = instrument !== 'drums';
+  for (const key of keysByCode.values()) {
+    key.label.textContent = instrument === 'bass' ? bassPitch(key.name) : key.name;
+  }
+  for (const option of instrumentButtons) {
+    option.setAttribute('aria-pressed', option.dataset.instrument === instrument);
+  }
+}
+
+for (const button of instrumentButtons) {
+  button.addEventListener('click', () => selectInstrument(button.dataset.instrument));
 }
 
 window.addEventListener('keydown', (event) => {
