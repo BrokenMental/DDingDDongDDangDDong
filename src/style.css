@@ -163,14 +163,81 @@ p {
   word-break: keep-all;
 }
 
+.fretboard-viewport {
+  overflow-x: auto;
+  scrollbar-color: #6b718a #282a36;
+}
+
+.fretboard {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 22.5rem;
+  padding: 0.5rem;
+  border-radius: 0.875rem;
+  background: #282a36;
+}
+
+.fret-row {
+  display: grid;
+  grid-template-columns: 2.75rem repeat(6, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 0.25rem;
+}
+
+.fret-head,
+.string-label {
+  color: #c0c4d5;
+  font-size: 0.875rem;
+}
+
+.string-label {
+  align-self: center;
+  font-weight: 700;
+}
+
+.fret {
+  display: flex;
+  min-width: 0;
+  min-height: 2.25rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  padding: 0.2rem;
+  border: 1px solid #705e50;
+  border-radius: 0.35rem;
+  background: #46392f;
+  color: #faf7f2;
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+  user-select: none;
+  touch-action: pan-x pan-y;
+}
+
+.fret[aria-keyshortcuts] {
+  background: #35384a;
+  border-color: #596077;
+}
+
+.fret kbd {
+  color: #dfc5b1;
+  font-weight: 700;
+}
+
 .key.is-pressed,
-.pad.is-pressed {
+.pad.is-pressed,
+.fret.is-pressed {
   background: #bcec9e;
   color: #202c1a;
 }
 
+.fret.is-pressed kbd {
+  color: inherit;
+}
+
 .key:focus-visible,
 .pad:focus-visible,
+.fret:focus-visible,
 .instruments button:focus-visible {
   outline: 3px solid #446bc4;
   outline-offset: -4px;
@@ -299,6 +366,14 @@ p {
   background: #a8c7f4;
 }
 
+.recorded-note[data-instrument-kind="acoustic"] {
+  background: #f7db99;
+}
+
+.recorded-note[data-instrument-kind="bass-guitar"] {
+  background: #c3b5ed;
+}
+
 .track-editor {
   --track-controls-width: min(18rem, 45%);
   flex-basis: 100%;
@@ -420,7 +495,7 @@ p {
   opacity: 0.6;
 }
 
-.recording [data-record]:not(:disabled) {
+.recording [data-track-record]:not(:disabled) {
   border-color: #ffae9c;
   color: #ffd0c8;
 }

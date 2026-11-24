@@ -16,7 +16,6 @@
           <h2 id="track-heading">곡 만들기</h2>
           <div class="recording-actions">
             <button type="button" data-add-track>＋ 트랙 추가</button>
-            <button type="button" data-record disabled>녹음</button>
             <button type="button" data-play disabled>재생</button>
           </div>
           <div class="recording-options">
@@ -26,7 +25,9 @@
               <option value="grand">그랜드 피아노</option>
               <option value="piano">전자 피아노</option>
               <option value="synth">신스</option>
-              <option value="bass">베이스</option>
+              <option value="bass">신스 베이스</option>
+              <option value="acoustic">통기타</option>
+              <option value="bass-guitar">베이스 기타</option>
             </select>
             <label class="loop-option"><input type="checkbox" id="playback-loop" disabled /> 반복</label>
           </div>
@@ -51,11 +52,19 @@
         <div data-surface="drums" hidden>
           <div class="pads" role="group" aria-label="드럼 패드" aria-describedby="play-help"></div>
         </div>
+        <div class="fretboard-viewport" data-surface="acoustic" hidden>
+          <div class="fretboard" role="group" aria-label="통기타 지판" aria-describedby="play-help"></div>
+        </div>
+        <div class="fretboard-viewport" data-surface="bass-guitar" hidden>
+          <div class="fretboard" role="group" aria-label="베이스 기타 지판" aria-describedby="play-help"></div>
+        </div>
         <div class="instruments" role="group" aria-label="악기 선택">
           <button type="button" data-instrument="grand" aria-pressed="true">그랜드 피아노</button>
           <button type="button" data-instrument="piano" aria-pressed="false">전자 피아노</button>
           <button type="button" data-instrument="synth" aria-pressed="false">신스</button>
-          <button type="button" data-instrument="bass" aria-pressed="false">베이스</button>
+          <button type="button" data-instrument="bass" aria-pressed="false">신스 베이스</button>
+          <button type="button" data-instrument="acoustic" aria-pressed="false">통기타</button>
+          <button type="button" data-instrument="bass-guitar" aria-pressed="false">베이스 기타</button>
           <button type="button" data-instrument="drums" aria-pressed="false">타악기</button>
         </div>
         <p class="audio-loading" role="status">그랜드 피아노 소리 불러오는 중</p>
@@ -66,6 +75,7 @@
           <div class="track-controls">
             <div class="track-title">
               <button type="button" data-track-select aria-pressed="false">선택</button>
+              <button type="button" data-track-record>녹음</button>
               <input type="text" data-track-name aria-label="트랙 이름" maxlength="60" spellcheck="false" />
               <span class="track-instrument" data-track-instrument></span>
             </div>

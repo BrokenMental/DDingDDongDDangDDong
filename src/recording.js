@@ -35,7 +35,6 @@ function readTracks() {
 
 export function setupRecording({ getInstrument, selectInstrument }) {
   const addButton = document.querySelector('[data-add-track]');
-  const recordButton = document.querySelector('[data-record]');
   const playButton = document.querySelector('[data-play]');
   const voiceSelect = document.querySelector('#playback-voice');
   const loopInput = document.querySelector('#playback-loop');
@@ -70,19 +69,25 @@ export function setupRecording({ getInstrument, selectInstrument }) {
     const project = arrangement();
     const busy = Boolean(draft || stopPlayback);
     addButton.disabled = busy;
-    recordButton.textContent = draft ? '녹음 종료' : selectedTrack?.events.length ? '다시 녹음' : '녹음';
-    recordButton.disabled = !selectedTrack || Boolean(stopPlayback && !draft);
     playButton.textContent = stopPlayback && !draft ? '재생 정지' : '재생';
     playButton.disabled = Boolean(draft) || !project.tracks.length;
     loopInput.disabled = busy || !project.tracks.length;
     voiceSelect.disabled = loopInput.disabled || !project.tracks.some(({ events }) => events.some(({ instrument }) => instrument !== 'drums'));
     trackEditor.hidden = !tracks.length;
-    trackEditor.disabled = busy;
+    trackEditor.disabled = Boolean(stopPlayback && !draft);
     for (const [track, row] of rows) {
       const selected = track === selectedTrack;
+      const recording = track === draft?.track;
+      const record = row.querySelector('[data-track-record]');
+      const recordLabel = recording ? '녹음 종료' : track.events.length ? '다시 녹음' : '녹음';
       row.classList.toggle('is-selected', selected);
-      row.classList.toggle('is-recording', track === draft?.track);
+      row.classList.toggle('is-recording', recording);
       row.querySelector('[data-track-select]').setAttribute('aria-pressed', selected);
+      record.textContent = recordLabel;
+      record.setAttribute('aria-label', `${track.name} ${recordLabel}`);
+      for (const control of row.querySelectorAll('button, input')) {
+        control.disabled = busy && !(recording && control === record);
+      }
     }
 
     if (draft) {
@@ -173,6 +178,7 @@ export function setupRecording({ getInstrument, selectInstrument }) {
     const mute = row.querySelector('[data-track-mute]');
     const remove = row.querySelector('[data-track-delete]');
     const select = row.querySelector('[data-track-select]');
+    const record = row.querySelector('[data-track-record]');
     rows.set(track, row);
 
     function updateLabels() {
@@ -186,6 +192,7 @@ export function setupRecording({ getInstrument, selectInstrument }) {
     mute.checked = track.muted;
     updateLabels();
     select.addEventListener('click', () => chooseTrack(track));
+    record.addEventListener('click', () => recordTrack(track));
     name.addEventListener('change', () => {
       track.name = name.value.trim() || `트랙 ${track.id}`;
       name.value = track.name;
@@ -265,14 +272,16 @@ export function setupRecording({ getInstrument, selectInstrument }) {
     save();
   });
 
-  recordButton.addEventListener('click', () => {
+  function recordTrack(track) {
     if (draft) {
-      finishRecording();
+      if (draft.track === track) finishRecording();
       return;
     }
+    if (stopPlayback) return;
 
-    draft = { track: selectedTrack, events: [] };
-    const backing = arrangement(selectedTrack);
+    if (track !== selectedTrack) chooseTrack(track);
+    draft = { track, events: [] };
+    const backing = arrangement(track);
     if (backing.tracks.length) {
       stopPlayback = playRecording(backing, {
         loop: false,
@@ -287,7 +296,7 @@ export function setupRecording({ getInstrument, selectInstrument }) {
       draft.elapsed = () => (performance.now() - start) / 1000;
     }
     render();
-  });
+  }
 
   playButton.addEventListener('click', () => {
     if (stopPlayback) {
