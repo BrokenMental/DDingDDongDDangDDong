@@ -23,6 +23,22 @@
       <div data-surface="drums" hidden>
         <div class="pads" role="group" aria-label="드럼 패드" aria-describedby="play-help"></div>
       </div>
+      <section class="recording" aria-label="연주 녹음과 재생">
+        <div class="recording-actions">
+          <button type="button" data-record>녹음</button>
+          <button type="button" data-play disabled>재생</button>
+        </div>
+        <div class="recording-options">
+          <label for="playback-voice">재생 음색</label>
+          <select id="playback-voice" disabled>
+            <option value="">녹음한 악기</option>
+            <option value="piano">피아노</option>
+            <option value="synth">신스</option>
+          </select>
+          <label class="loop-option"><input type="checkbox" id="playback-loop" disabled /> 반복</label>
+        </div>
+        <p class="recording-status" role="status">녹음된 연주가 없습니다.</p>
+      </section>
       <p class="audio-error" role="status"></p>
     </main>
   </body>

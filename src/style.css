@@ -155,6 +155,67 @@ p {
   font-weight: 700;
 }
 
+.recording {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin-top: 1rem;
+  padding: 0.75rem;
+  border: 1px solid #393c4b;
+  border-radius: 0.875rem;
+  background: #222430;
+}
+
+.recording-actions,
+.recording-options,
+.loop-option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.recording button,
+.recording select {
+  min-height: 2.75rem;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid #4f556d;
+  border-radius: 0.45rem;
+  background: #303344;
+  color: inherit;
+  font: inherit;
+}
+
+.recording button:not(:disabled),
+.recording select:not(:disabled) {
+  cursor: pointer;
+}
+
+.recording button:disabled,
+.recording select:disabled {
+  opacity: 0.6;
+}
+
+.recording [data-record]:not(:disabled) {
+  border-color: #bcec9e;
+  color: #bcec9e;
+}
+
+.recording input {
+  margin: 0;
+  accent-color: #bcec9e;
+}
+
+.recording-status {
+  flex-basis: 100%;
+  margin: 0;
+  color: #c0c4d5;
+  text-align: left;
+  font-size: 0.875rem;
+}
+
 @media (max-width: 35rem) {
   .pads {
     grid-template-columns: repeat(2, minmax(0, 1fr));

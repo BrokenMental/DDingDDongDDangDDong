@@ -1,4 +1,5 @@
 import { playSound } from './instruments.js';
+import { setupRecording } from './recording.js';
 
 const keyboard = document.querySelector('.keyboard');
 const pads = document.querySelector('.pads');
@@ -6,6 +7,7 @@ const instrumentButtons = document.querySelectorAll('[data-instrument]');
 const keyboardSurface = document.querySelector('[data-surface="keyboard"]');
 const drumSurface = document.querySelector('[data-surface="drums"]');
 const audioError = document.querySelector('.audio-error');
+const recorder = setupRecording();
 
 const layout = [
   { code: 'KeyA', sound: 'C4' },
@@ -48,6 +50,7 @@ function pressNote(input, note) {
   if (note.inputs.size === 1) {
     note.button.classList.add('is-pressed');
     audioError.textContent = '';
+    recorder.noteOn(note, instrument);
     note.releaseSound = playSound(instrument, note.sound, reportAudioError);
   }
 }
@@ -60,6 +63,7 @@ function releaseNote(input) {
   note.inputs.delete(input);
   if (note.inputs.size === 0) {
     note.button.classList.remove('is-pressed');
+    recorder.noteOff(note);
     note.releaseSound();
     note.releaseSound = undefined;
   }
