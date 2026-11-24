@@ -7,22 +7,24 @@
 
 body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-height: 100vh;
   min-height: 100svh;
   margin: 0;
-  place-items: center;
+  place-items: start center;
 }
 
 .studio {
   box-sizing: border-box;
+  min-width: 0;
   width: min(100%, 56rem);
-  padding: 2rem 1rem;
+  padding: 1.5rem 1rem 2rem;
   text-align: center;
 }
 
 h1 {
   margin: 0;
-  font-size: clamp(1.75rem, 8vw, 5.5rem);
+  font-size: clamp(1.75rem, 6vw, 3.75rem);
   font-weight: 800;
   letter-spacing: -0.06em;
   line-height: 1.1;
@@ -39,22 +41,27 @@ p {
 }
 
 .instruments {
-  display: inline-flex;
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 0.25rem;
-  margin-top: 1.5rem;
+  margin: 0.75rem auto 0;
   padding: 0.25rem;
   border-radius: 0.75rem;
   background: #282a36;
 }
 
 .instruments button {
-  min-height: 2.75rem;
-  padding: 0.5rem 1rem;
+  min-height: 2.5rem;
+  padding: 0.35rem 0.75rem;
   border: 0;
   border-radius: 0.5rem;
   background: transparent;
   color: inherit;
   font: inherit;
+  font-size: 0.875rem;
   cursor: pointer;
 }
 
@@ -64,11 +71,32 @@ p {
   font-weight: 700;
 }
 
+.performance {
+  margin-top: 1rem;
+}
+
+.performance > p:first-child {
+  margin: 0 0 0.65rem;
+}
+
+.keyboard-viewport {
+  overflow-x: auto;
+  scrollbar-color: #6b718a #282a36;
+}
+
+.keyboard-scroll-help {
+  display: none;
+  margin: 0 0 0.5rem;
+  color: #c0c4d5;
+  font-size: 0.875rem;
+}
+
 .keyboard {
+  box-sizing: border-box;
   position: relative;
   display: flex;
-  height: clamp(10rem, 34vw, 17rem);
-  margin-top: 2rem;
+  min-width: 34rem;
+  height: clamp(10rem, 30vw, 15rem);
   padding: 0.5rem;
   border-radius: 0.875rem;
   background: #282a36;
@@ -96,12 +124,16 @@ p {
   color: #252630;
 }
 
+.key {
+  touch-action: pan-x pan-y;
+}
+
 .key--black {
   position: absolute;
   z-index: 1;
   top: 0.5rem;
-  left: calc(0.5rem + (100% - 1rem) * var(--offset) / 8);
-  width: 8%;
+  left: calc(0.5rem + (100% - 1rem) * var(--offset) / var(--white-keys));
+  width: calc((100% - 1rem) * 0.64 / var(--white-keys));
   height: 60%;
   transform: translateX(-50%);
   border-color: #171821;
@@ -114,8 +146,7 @@ p {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.5rem;
-  height: clamp(11rem, calc(34vw + 1rem), 18rem);
-  margin-top: 2rem;
+  height: clamp(11rem, 30vw, 15rem);
   padding: 0.5rem;
   border-radius: 0.875rem;
   background: #282a36;
@@ -196,6 +227,44 @@ p {
   font: inherit;
 }
 
+.track-notes {
+  position: relative;
+  grid-column: 1 / -1;
+  justify-self: stretch;
+  height: 3rem;
+  overflow: hidden;
+  border-radius: 0.3rem;
+  background: repeating-linear-gradient(90deg, #1a1b25 0, #1a1b25 calc(25% - 1px), #373a4b calc(25% - 1px), #373a4b 25%);
+}
+
+.track-notes.is-muted {
+  opacity: 0.48;
+}
+
+.recorded-note {
+  position: absolute;
+  top: calc((100% - 1rem) * var(--note-y));
+  box-sizing: border-box;
+  min-width: 3px;
+  height: 1rem;
+  overflow: hidden;
+  border-radius: 0.2rem;
+  background: #bcec9e;
+  color: #202c1a;
+  font-size: 0.72rem;
+  line-height: 1rem;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+
+.recorded-note[data-instrument-kind="drums"] {
+  background: #f1c08e;
+}
+
+.recorded-note[data-instrument-kind="bass"] {
+  background: #a8c7f4;
+}
+
 .track-editor {
   flex-basis: 100%;
   min-width: 0;
@@ -269,10 +338,9 @@ p {
   font-size: 0.875rem;
 }
 
-@media (max-width: 35rem) {
-  .instruments {
-    display: inline-grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@media (max-width: 36rem) {
+  .keyboard-scroll-help {
+    display: block;
   }
 
   .instruments button {
@@ -296,7 +364,13 @@ p {
   }
 
   .track-offset input {
-    width: 3.5rem;
+    width: 3.2rem;
+    padding-inline: 0.4rem;
+  }
+
+  .track-offset {
+    gap: 0.25rem;
+    white-space: nowrap;
   }
 }
 

@@ -1,6 +1,14 @@
 import { bassPitch, playRecording } from './instruments.js';
 
 const storageKey = 'DDiiiNGDDoooNG.tracks.v1';
+const pitchClasses = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const drumNames = { kick: '킥', snare: '스네어', closedHat: '닫힌 하이햇', openHat: '열린 하이햇' };
+
+function noteHeight({ instrument, sound }) {
+  if (instrument === 'drums') return ['kick', 'snare', 'closedHat', 'openHat'].indexOf(sound);
+  const pitch = /^([A-G])(#?)(\d+)$/.exec(sound);
+  return pitch ? Number(pitch[3]) * 12 + pitchClasses[pitch[1]] + Number(Boolean(pitch[2])) : 0;
+}
 
 function validTime(value) {
   return Number.isFinite(value) && value >= 0 && Number.isSafeInteger(Math.round(value * 1000));
@@ -37,6 +45,7 @@ export function setupRecording() {
   const instrumentNames = new Map(Array.from(document.querySelectorAll('[data-instrument]'), (button) => [button.dataset.instrument, button.textContent]));
   const tracks = readTracks();
   const activeEvents = new Map();
+  const noteLanes = new Map();
   let nextId = tracks.reduce((latest, track) => Math.max(latest, track.id), 0) + 1;
   let draft;
   let stopPlayback;
@@ -80,7 +89,34 @@ export function setupRecording() {
       console.warn('Could not save tracks', error);
       saveFailed = true;
     }
+    renderNotes();
     render();
+  }
+
+  function renderNotes() {
+    const { duration } = arrangement();
+    for (const track of tracks) {
+      const lane = noteLanes.get(track);
+      lane.classList.toggle('is-muted', track.muted);
+      lane.setAttribute('aria-label', `${track.name} 녹음 노트 ${track.events.length}개`);
+      const heights = track.events.map(noteHeight);
+      const highest = heights.reduce((peak, value) => Math.max(peak, value), -Infinity);
+      const lowest = heights.reduce((floor, value) => Math.min(floor, value), Infinity);
+      const notes = track.events.map((event, index) => {
+        const note = document.createElement('span');
+        const start = track.offset + event.start;
+        const label = drumNames[event.sound] ?? event.sound.replace('#', '♯');
+        note.className = 'recorded-note';
+        note.dataset.instrumentKind = event.instrument;
+        note.textContent = label;
+        note.title = `${label} · 시작 ${start.toFixed(2)}초 · 길이 ${event.duration.toFixed(2)}초`;
+        note.style.left = `${start / duration * 100}%`;
+        note.style.width = `${event.duration / duration * 100}%`;
+        note.style.setProperty('--note-y', highest === lowest ? 0.5 : (highest - heights[index]) / (highest - lowest));
+        return note;
+      });
+      lane.replaceChildren(...notes);
+    }
   }
 
   function addRow(track) {
@@ -89,6 +125,7 @@ export function setupRecording() {
     const offset = row.querySelector('[data-track-offset]');
     const mute = row.querySelector('[data-track-mute]');
     const remove = row.querySelector('[data-track-delete]');
+    noteLanes.set(track, row.querySelector('.track-notes'));
 
     function updateLabels() {
       row.setAttribute('aria-label', track.name);
@@ -117,6 +154,7 @@ export function setupRecording() {
     remove.addEventListener('click', () => {
       const focus = row.nextElementSibling ?? row.previousElementSibling;
       tracks.splice(tracks.indexOf(track), 1);
+      noteLanes.delete(track);
       row.remove();
       save();
       (focus?.querySelector('[data-track-name]') ?? recordButton).focus();
@@ -198,6 +236,7 @@ export function setupRecording() {
   });
 
   for (const track of tracks) addRow(track);
+  renderNotes();
   render();
 
   return {

@@ -11,20 +11,6 @@
   <body>
     <main class="studio">
       <h1>DDiiiNG<span>DDoooNG</span></h1>
-      <div class="instruments" role="group" aria-label="악기 선택">
-        <button type="button" data-instrument="grand" aria-pressed="true">그랜드 피아노</button>
-        <button type="button" data-instrument="piano" aria-pressed="false">전자 피아노</button>
-        <button type="button" data-instrument="synth" aria-pressed="false">신스</button>
-        <button type="button" data-instrument="bass" aria-pressed="false">베이스</button>
-        <button type="button" data-instrument="drums" aria-pressed="false">타악기</button>
-      </div>
-      <p id="play-help">화면에서 누르거나 표시된 컴퓨터 키로 연주하세요.</p>
-      <div data-surface="keyboard">
-        <div class="keyboard" role="group" aria-label="연주 건반" aria-describedby="play-help"></div>
-      </div>
-      <div data-surface="drums" hidden>
-        <div class="pads" role="group" aria-label="드럼 패드" aria-describedby="play-help"></div>
-      </div>
       <section class="recording" aria-labelledby="track-heading">
         <h2 id="track-heading">곡 만들기</h2>
         <div class="recording-actions">
@@ -47,16 +33,36 @@
         </fieldset>
         <p class="recording-status" role="status">녹음된 연주가 없습니다.</p>
       </section>
+      <section class="performance" aria-label="악기 연주">
+        <p id="play-help">화면에서 누르거나 표시된 컴퓨터 키로 연주하세요.</p>
+        <div data-surface="keyboard">
+          <p class="keyboard-scroll-help" id="keyboard-scroll-help">건반을 좌우로 밀어 전체 음역을 연주하세요.</p>
+          <div class="keyboard-viewport">
+            <div class="keyboard" role="group" aria-label="연주 건반" aria-describedby="play-help keyboard-scroll-help"></div>
+          </div>
+        </div>
+        <div data-surface="drums" hidden>
+          <div class="pads" role="group" aria-label="드럼 패드" aria-describedby="play-help"></div>
+        </div>
+        <div class="instruments" role="group" aria-label="악기 선택">
+          <button type="button" data-instrument="grand" aria-pressed="true">그랜드 피아노</button>
+          <button type="button" data-instrument="piano" aria-pressed="false">전자 피아노</button>
+          <button type="button" data-instrument="synth" aria-pressed="false">신스</button>
+          <button type="button" data-instrument="bass" aria-pressed="false">베이스</button>
+          <button type="button" data-instrument="drums" aria-pressed="false">타악기</button>
+        </div>
+        <p class="audio-loading" role="status">그랜드 피아노 소리 불러오는 중</p>
+        <p class="audio-error" role="status"></p>
+      </section>
       <template id="track-row">
         <li class="track-row">
           <input type="text" data-track-name aria-label="트랙 이름" maxlength="60" spellcheck="false" />
           <label class="track-offset">시작 <input type="number" data-track-offset min="0" step="0.1" aria-label="트랙 시작 시각(초)" /> 초</label>
           <label class="loop-option"><input type="checkbox" data-track-mute /> 음소거</label>
           <button type="button" data-track-delete>삭제</button>
+          <div class="track-notes" role="img"></div>
         </li>
       </template>
-      <p class="audio-loading" role="status">그랜드 피아노 소리 불러오는 중</p>
-      <p class="audio-error" role="status"></p>
     </main>
   </body>
 </html>
