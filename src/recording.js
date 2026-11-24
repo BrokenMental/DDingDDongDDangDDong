@@ -1,4 +1,5 @@
 import { bassPitch, playRecording } from './instruments.js';
+import { setupRepeatEditor } from './repeat-editor.js';
 
 const storageKey = 'DDiiiNGDDoooNG.tracks.v1';
 const pitchClasses = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -33,7 +34,7 @@ function readTracks() {
   return [];
 }
 
-export function setupRecording({ getInstrument, selectInstrument }) {
+export function setupRecording({ getInstrument, getSounds, selectInstrument }) {
   const addButton = document.querySelector('[data-add-track]');
   const playButton = document.querySelector('[data-play]');
   const voiceSelect = document.querySelector('#playback-voice');
@@ -44,6 +45,7 @@ export function setupRecording({ getInstrument, selectInstrument }) {
   const ruler = document.querySelector('.timeline-ruler');
   const status = document.querySelector('.recording-status');
   const instrumentNames = new Map(Array.from(document.querySelectorAll('[data-instrument]'), (button) => [button.dataset.instrument, button.textContent]));
+  const repeatEditor = setupRepeatEditor({ instrumentNames, getInstrument, getSounds, saveRepeat });
   const tracks = readTracks();
   const activeEvents = new Map();
   const rows = new Map();
@@ -69,6 +71,7 @@ export function setupRecording({ getInstrument, selectInstrument }) {
     const project = arrangement();
     const busy = Boolean(draft || stopPlayback);
     addButton.disabled = busy;
+    repeatEditor.setBusy(busy);
     playButton.textContent = stopPlayback && !draft ? '재생 정지' : '재생';
     playButton.disabled = Boolean(draft) || !project.tracks.length;
     loopInput.disabled = busy || !project.tracks.length;
@@ -85,6 +88,7 @@ export function setupRecording({ getInstrument, selectInstrument }) {
       row.querySelector('[data-track-select]').setAttribute('aria-pressed', selected);
       record.textContent = recordLabel;
       record.setAttribute('aria-label', `${track.name} ${recordLabel}`);
+      row.querySelector('[data-track-repeat]').hidden = !track.repeat;
       for (const control of row.querySelectorAll('button, input')) {
         control.disabled = busy && !(recording && control === record);
       }
@@ -127,7 +131,7 @@ export function setupRecording({ getInstrument, selectInstrument }) {
       const lane = row.querySelector('.track-notes');
       row.querySelector('[data-track-instrument]').textContent = instrumentNames.get(trackInstrument(track));
       lane.classList.toggle('is-muted', track.muted);
-      lane.setAttribute('aria-label', `${track.name} 녹음 노트 ${track.events.length}개`);
+      lane.setAttribute('aria-label', `${track.name} ${track.repeat ? '반복음' : '녹음 노트'} ${track.events.length}개`);
       const heights = track.events.map(noteHeight);
       const highest = heights.reduce((peak, value) => Math.max(peak, value), -Infinity);
       const lowest = heights.reduce((floor, value) => Math.min(floor, value), Infinity);
@@ -179,12 +183,14 @@ export function setupRecording({ getInstrument, selectInstrument }) {
     const remove = row.querySelector('[data-track-delete]');
     const select = row.querySelector('[data-track-select]');
     const record = row.querySelector('[data-track-record]');
+    const repeat = row.querySelector('[data-track-repeat]');
     rows.set(track, row);
 
     function updateLabels() {
       row.setAttribute('aria-label', track.name);
       remove.setAttribute('aria-label', `${track.name} 삭제`);
       select.setAttribute('aria-label', `${track.name} 선택`);
+      repeat.setAttribute('aria-label', `${track.name} 반복 편집`);
     }
 
     name.value = track.name;
@@ -193,6 +199,7 @@ export function setupRecording({ getInstrument, selectInstrument }) {
     updateLabels();
     select.addEventListener('click', () => chooseTrack(track));
     record.addEventListener('click', () => recordTrack(track));
+    repeat.addEventListener('click', () => repeatEditor.open(track, repeat));
     name.addEventListener('change', () => {
       track.name = name.value.trim() || `트랙 ${track.id}`;
       name.value = track.name;
@@ -209,6 +216,7 @@ export function setupRecording({ getInstrument, selectInstrument }) {
       save();
     });
     remove.addEventListener('click', () => {
+      repeatEditor.closeFor(track);
       const index = tracks.indexOf(track);
       tracks.splice(index, 1);
       const neighbor = tracks[index] ?? tracks[index - 1];
@@ -259,15 +267,33 @@ export function setupRecording({ getInstrument, selectInstrument }) {
     track.offset = offset;
     track.events = events.map((event) => ({ ...event, start: event.start - offset }));
     track.instrument = events[0].instrument;
+    delete track.repeat;
     rows.get(track).querySelector('[data-track-offset]').value = offset;
     save();
   }
 
-  addButton.addEventListener('click', () => {
+  function appendTrack({ name, instrument = getInstrument(), events = [], duration = 0, repeat } = {}) {
     const id = nextId++;
-    const track = { id, name: `트랙 ${id}`, instrument: getInstrument(), offset: 0, muted: false, events: [], duration: 0 };
+    const track = { id, name: name ?? `트랙 ${id}`, instrument, offset: 0, muted: false, events, duration, repeat };
     tracks.push(track);
     addRow(track);
+    return track;
+  }
+
+  function saveRepeat(target, repeat) {
+    const { instrument, sound, interval, count } = repeat;
+    const noteLength = Math.min(0.25, interval * 0.75);
+    const events = Array.from({ length: count }, (_, index) => ({ instrument, sound, start: index * interval, duration: noteLength }));
+    const duration = count * interval;
+    const name = `${drumNames[sound] ?? sound.replace('#', '♯')} 반복`;
+    const track = target ?? appendTrack({ name, instrument, events, duration, repeat });
+    if (target) Object.assign(track, { instrument, events, duration, repeat });
+    chooseTrack(track);
+    save();
+  }
+
+  addButton.addEventListener('click', () => {
+    const track = appendTrack();
     chooseTrack(track);
     save();
   });
@@ -279,6 +305,7 @@ export function setupRecording({ getInstrument, selectInstrument }) {
     }
     if (stopPlayback) return;
 
+    repeatEditor.closeFor(track);
     if (track !== selectedTrack) chooseTrack(track);
     draft = { track, events: [] };
     const backing = arrangement(track);

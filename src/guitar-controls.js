@@ -7,9 +7,18 @@ const fretKeys = [
 ];
 const stringInterval = 18;
 const ringDuration = 950;
+const lastFret = 5;
 
 function pitchName(midi) {
   return `${pitchClasses[midi % 12]}${Math.floor(midi / 12) - 1}`;
+}
+
+export function guitarSounds(tuning) {
+  const sounds = new Set();
+  for (const open of tuning) {
+    for (let fret = 0; fret <= lastFret; fret++) sounds.add(pitchName(open + fret));
+  }
+  return Array.from(sounds, (sound) => ({ sound, name: sound.replace('#', '♯') }));
 }
 
 function makeButton(className, text) {
@@ -61,7 +70,7 @@ export function createGuitarControls(surface, tuning, pressNote, releaseNote) {
     panel.append(pickButton);
 
     const string = { selected: 0, fret: 0, held: new Map(), notes: [], mute, pickButton };
-    for (let fret = 0; fret <= 5; fret++) {
+    for (let fret = 0; fret <= lastFret; fret++) {
       const sound = pitchName(open + fret);
       const name = sound.replace('#', '♯');
       const button = makeButton('fret', name);

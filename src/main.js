@@ -1,6 +1,6 @@
 import { bassPitch, isGuitar, isSampledInstrument, playSound, prepareSampledInstrument } from './instruments.js';
 import { setupRecording } from './recording.js';
-import { createGuitarControls } from './guitar-controls.js';
+import { createGuitarControls, guitarSounds } from './guitar-controls.js';
 
 const keyboard = document.querySelector('.keyboard');
 const pads = document.querySelector('.pads');
@@ -45,6 +45,20 @@ const drumLayout = [
   { code: 'KeyF', sound: 'openHat', name: '열린 하이햇' },
 ];
 
+const guitarTunings = new Map([
+  ['acoustic', [40, 45, 50, 55, 59, 64]],
+  ['bass-guitar', [28, 33, 38, 43]],
+]);
+
+function getSounds(instrument) {
+  if (instrument === 'drums') return drumLayout;
+  if (guitarTunings.has(instrument)) return guitarSounds(guitarTunings.get(instrument));
+  return layout.map(({ sound }) => {
+    const pitch = instrument === 'bass' ? bassPitch(sound) : sound;
+    return { sound: pitch, name: pitch.replace('#', '♯') };
+  });
+}
+
 const keysByCode = new Map();
 const padsByCode = new Map();
 const guitars = new Map();
@@ -52,7 +66,7 @@ const heldInputs = new Map();
 const heldSounds = new Map();
 const preparedInstruments = new Set();
 let instrument = 'grand';
-const recorder = setupRecording({ getInstrument: () => instrument, selectInstrument });
+const recorder = setupRecording({ getInstrument: () => instrument, getSounds, selectInstrument });
 
 function reportAudioError(error) {
   console.error(error);
@@ -161,10 +175,7 @@ for (const key of layout) createControl(key, keyboard, keysByCode);
 for (const pad of drumLayout) createControl(pad, pads, padsByCode, 'pad');
 
 const strumTemplate = document.querySelector('#strum-controls');
-for (const [name, tuning] of [
-  ['acoustic', [40, 45, 50, 55, 59, 64]],
-  ['bass-guitar', [28, 33, 38, 43]],
-]) {
+for (const [name, tuning] of guitarTunings) {
   const surface = document.querySelector(`[data-surface="${name}"]`);
   surface.querySelector('.guitar-layout').append(strumTemplate.content.cloneNode(true));
   guitars.set(name, createGuitarControls(surface, tuning, pressNote, releaseNote));

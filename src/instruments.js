@@ -4,7 +4,8 @@ import { loadAcousticSamples, loadBassGuitarSamples } from './guitar-samples.js'
 
 let liveInstruments;
 let masterOutput;
-const playbackLookAhead = 0.025;
+// Set the scheduling horizon before the transport clock starts ticking.
+getContext().lookAhead = 0.025;
 const sampledInstruments = new Map([
   ['grand', { load: loadGrandSamples, volume: -9, attack: 0.003, release: 0.9 }],
   ['acoustic', { load: loadAcousticSamples, volume: 0, attack: 0.002, release: 0.28 }],
@@ -143,7 +144,6 @@ function createInstruments(context) {
 async function enableAudio() {
   const context = getContext();
   if (context.state !== 'running') await start();
-  context.lookAhead = playbackLookAhead;
   return context;
 }
 

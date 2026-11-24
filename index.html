@@ -16,6 +16,7 @@
           <h2 id="track-heading">곡 만들기</h2>
           <div class="recording-actions">
             <button type="button" data-add-track>＋ 트랙 추가</button>
+            <button type="button" data-add-repeat aria-expanded="false" aria-controls="repeat-editor">반복음 추가</button>
             <button type="button" data-play disabled>재생</button>
           </div>
           <div class="recording-options">
@@ -33,6 +34,20 @@
           </div>
           <p class="recording-status" role="status">하단에서 악기를 고르고 트랙을 추가하세요.</p>
         </div>
+        <form class="repeat-editor" id="repeat-editor" aria-labelledby="repeat-heading" hidden>
+          <fieldset class="repeat-fields">
+            <legend id="repeat-heading">반복음 추가</legend>
+            <label>악기 <select id="repeat-instrument" required></select></label>
+            <label>소리 <select id="repeat-sound" required></select></label>
+            <label>간격(초) <input id="repeat-interval" type="number" min="0.05" step="any" required /></label>
+            <label>횟수 <input id="repeat-count" type="number" min="1" max="512" step="1" required /></label>
+            <div class="repeat-actions">
+              <button type="submit" data-confirm-repeat>추가</button>
+              <button type="button" data-cancel-repeat>취소</button>
+            </div>
+          </fieldset>
+          <p class="repeat-error" role="status"></p>
+        </form>
         <fieldset class="track-editor" aria-label="트랙 편집" hidden>
           <div class="timeline-header" aria-hidden="true">
             <span class="timeline-heading">트랙</span>
@@ -99,6 +114,7 @@
             <div class="track-actions">
               <label class="track-offset">시작 <input type="number" data-track-offset min="0" step="0.1" aria-label="트랙 시작 시각(초)" /> 초</label>
               <label class="loop-option"><input type="checkbox" data-track-mute /> 음소거</label>
+              <button type="button" data-track-repeat hidden>반복 편집</button>
               <button type="button" data-track-delete>삭제</button>
             </div>
           </div>
