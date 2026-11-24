@@ -6,12 +6,14 @@
     <meta name="theme-color" content="#171821" />
     <title>DDiiiNGDDoooNG</title>
     <link rel="stylesheet" href="/src/style.css" />
+    <script type="module" src="/src/main.js"></script>
   </head>
   <body>
     <main class="studio">
       <h1>DDiiiNG<span>DDoooNG</span></h1>
-      <p>키보드와 마우스로 연주하는 브라우저 음악 앱</p>
-      <p class="status">연주 기능 준비 중</p>
+      <p id="keyboard-help">화면 건반을 누르거나 건반에 표시된 키로 연주하세요.</p>
+      <div class="keyboard" role="group" aria-label="연주 건반" aria-describedby="keyboard-help"></div>
+      <p class="audio-error" role="status"></p>
     </main>
   </body>
 </html>

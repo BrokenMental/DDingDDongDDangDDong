@@ -38,7 +38,69 @@ p {
   line-height: 1.6;
 }
 
-.status {
-  color: #b9bac8;
-  font-size: 0.875rem;
+.keyboard {
+  position: relative;
+  display: flex;
+  height: clamp(10rem, 34vw, 17rem);
+  margin-top: 2rem;
+  padding: 0.5rem;
+  border-radius: 0.875rem;
+  background: #282a36;
+}
+
+.key {
+  display: grid;
+  min-width: 0;
+  padding: 0 0 0.65rem;
+  align-content: end;
+  justify-items: center;
+  gap: 0.2rem;
+  border: 1px solid #282a36;
+  border-radius: 0.3rem 0.3rem 0.45rem 0.45rem;
+  font: inherit;
+  cursor: pointer;
+  user-select: none;
+  touch-action: none;
+}
+
+.key--white {
+  flex: 1;
+  background: #faf7f2;
+  color: #252630;
+}
+
+.key--black {
+  position: absolute;
+  z-index: 1;
+  top: 0.5rem;
+  left: calc(0.5rem + (100% - 1rem) * var(--offset) / 8);
+  width: 8%;
+  height: 60%;
+  transform: translateX(-50%);
+  border-color: #171821;
+  background: #272936;
+  color: #faf7f2;
+}
+
+.key.is-pressed {
+  background: #bcec9e;
+  color: #202c1a;
+}
+
+.key:focus-visible {
+  outline: 3px solid #446bc4;
+  outline-offset: -4px;
+}
+
+.key-note {
+  font-size: clamp(0.65rem, 1.8vw, 0.875rem);
+}
+
+.key kbd {
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.audio-error:empty {
+  display: none;
 }
