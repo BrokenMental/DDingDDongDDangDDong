@@ -11,7 +11,7 @@
 
 ## 다음 작업
 
-현재 지정된 미완료 작업이 없다.
+- [ ] 폴더를 사용하는 프로그램을 닫은 뒤 `C:\dev\DDiiiNGDDoooNG`을 `C:\dev\DDingDDongDDangDDong`으로 변경하고 새 경로에서 Git 상태를 확인한다.
 
 ## 완료한 작업
 
