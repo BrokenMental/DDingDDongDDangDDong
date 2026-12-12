@@ -1,6 +1,7 @@
 import { bassPitch, playRecording } from './instruments.js';
 import { setupRepeatEditor } from './repeat-editor.js';
 
+// 이름 변경 전에 저장한 곡도 같은 키로 읽고 쓴다.
 const storageKey = 'DDiiiNGDDoooNG.tracks.v1';
 const pitchClasses = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const drumNames = { kick: '킥', snare: '스네어', closedHat: '닫힌 하이햇', openHat: '열린 하이햇' };

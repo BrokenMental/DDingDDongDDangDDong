@@ -24,7 +24,7 @@ body {
 
 h1 {
   margin: 0;
-  font-size: clamp(1.75rem, 6vw, 3.75rem);
+  font-size: clamp(1.25rem, 6vw, 3.75rem);
   font-weight: 800;
   letter-spacing: -0.06em;
   line-height: 1.1;

@@ -1,4 +1,4 @@
-# DDiiiNGDDoooNG TODO
+# DDingDDongDDangDDong TODO
 
 ## 현재 상태
 
@@ -15,7 +15,7 @@
 
 ## 완료한 작업
 
-- [x] 기존 `DDiiiNGDDoooNG` 저장소에 웹 앱 프로젝트를 초기화한다. 개발 서버에서 기본 화면이 열리는지 확인하고 실행 명령을 `README.md`에 기록한다.
+- [x] 기존 저장소에 웹 앱 프로젝트를 초기화한다. 개발 서버에서 기본 화면이 열리는지 확인하고 실행 명령을 `README.md`에 기록한다.
 - [x] 브라우저 앱을 구성하고 화면 건반과 키보드 입력을 연결한다.
 - [x] 피아노, 신스, 타악기 선택과 동시 발음을 구현한다.
 - [x] 연주 이벤트 녹음과 재생을 구현한다.
@@ -29,6 +29,8 @@
 - [x] 선택한 소리를 지정한 초 간격과 횟수로 재생하는 반복음 트랙을 추가한다.
 
 ## 상세 작업 기록
+
+[DDingDDongDDangDDong 명칭 변경](todo_logs/todo_log_2026-12-13.md#project-rename)
 
 [GitHub 원격 저장소 연결](todo_logs/todo_log_2026-12-13.md#github-origin)
 
