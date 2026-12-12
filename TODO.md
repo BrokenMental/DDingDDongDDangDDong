@@ -11,9 +11,11 @@
 
 ## 다음 작업
 
-- [ ] 폴더를 사용하는 프로그램을 닫은 뒤 `C:\dev\DDiiiNGDDoooNG`을 `C:\dev\DDingDDongDDangDDong`으로 변경하고 새 경로에서 Git 상태를 확인한다.
+현재 정해진 다음 작업은 없다.
 
 ## 완료한 작업
+
+- [x] 프로젝트 폴더를 `C:\dev\DDingDDongDDangDDong`으로 변경하고 새 경로에서 Git 상태를 확인했다. [작업 로그](todo_logs/todo_log_2026-12-13.md#folder-rename)
 
 - [x] 기존 저장소에 웹 앱 프로젝트를 초기화한다. 개발 서버에서 기본 화면이 열리는지 확인하고 실행 명령을 `README.md`에 기록한다.
 - [x] 브라우저 앱을 구성하고 화면 건반과 키보드 입력을 연결한다.
