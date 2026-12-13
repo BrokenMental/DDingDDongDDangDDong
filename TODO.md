@@ -32,7 +32,7 @@
 
 ## 상세 작업 기록
 
-[README 기능 소개와 이미지](todo_logs/todo_log_2026-12-14.md)
+[README 화면 모음과 문서 정리](todo_logs/todo_log_2026-12-14.md#readme-gallery)
 
 [DDingDDongDDangDDong 명칭 변경](todo_logs/todo_log_2026-12-13.md#project-rename)
 

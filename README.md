@@ -2,9 +2,13 @@
 
 띵똥땡똥은 키보드와 마우스로 음을 연주하는 브라우저 음악 앱입니다.
 
-![피아노 건반과 녹음한 음이 표시된 트랙](docs/readme/preview.png)
+<p align="center">
+  <a href="docs/readme/preview.png"><img src="docs/readme/preview.png" width="250" alt="피아노 녹음"></a>
+  <a href="docs/readme/guitar.png"><img src="docs/readme/guitar.png" width="250" alt="통기타 지판"></a>
+  <a href="docs/readme/percussion.png"><img src="docs/readme/percussion.png" width="250" alt="타악기 패드"></a>
+</p>
 
-그랜드 피아노로 녹음한 아홉 음이 위쪽 트랙에 표시됩니다. 트랙을 추가하면 첫 연주를 들으며 다른 악기를 겹쳐 녹음할 수 있습니다.
+피아노로 녹음한 트랙을 들으며 기타와 타악기를 겹쳐 녹음할 수 있습니다.
 
 ## 로컬 실행
 
