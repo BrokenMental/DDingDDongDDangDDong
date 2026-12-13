@@ -32,6 +32,8 @@
 
 ## 상세 작업 기록
 
+[README 기능 소개와 이미지](todo_logs/todo_log_2026-12-14.md)
+
 [DDingDDongDDangDDong 명칭 변경](todo_logs/todo_log_2026-12-13.md#project-rename)
 
 [GitHub 원격 저장소 연결](todo_logs/todo_log_2026-12-13.md#github-origin)
