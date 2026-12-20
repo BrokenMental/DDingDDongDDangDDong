@@ -32,6 +32,14 @@
             </select>
             <label class="loop-option"><input type="checkbox" id="playback-loop" disabled /> 반복</label>
           </div>
+          <div class="tempo" role="group" aria-label="박자 설정">
+            <label>BPM <input id="bpm" type="number" min="40" max="240" value="120" /></label>
+            <button type="button" id="practice" aria-pressed="false">박자 듣기</button>
+            <span id="beats" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <label><input id="metronome" type="checkbox" /> 메트로놈</label>
+            <label><input id="count-in" type="checkbox" /> 녹음 전 4박</label>
+            <label><input id="sync-tempo" type="checkbox" /> 곡 속도 연동 <span id="rate"></span></label>
+          </div>
           <p class="recording-status" role="status">하단에서 악기를 고르고 트랙을 추가하세요.</p>
         </div>
         <form class="repeat-editor" id="repeat-editor" aria-labelledby="repeat-heading" hidden>

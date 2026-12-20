@@ -670,6 +670,50 @@ p {
   display: none;
 }
 
+.tempo, .tempo label, #beats {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.tempo {
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.85rem;
+  font-size: 0.875rem;
+}
+
+#bpm, #practice {
+  background: #303344;
+  border: 1px solid #4f556d;
+  border-radius: 0.45rem;
+  color: inherit;
+  padding: 0.35rem;
+  min-height: 2.1rem;
+  box-sizing: border-box;
+  font: inherit;
+}
+
+#bpm {
+  width: 4.4rem;
+}
+
+#beats i {
+  background: #51566a;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+}
+
+#beats .active, #practice[aria-pressed="true"] {
+  background: #bcec9e;
+  color: #202c1a;
+}
+
+#beats .active:first-child {
+  background: #ffb691;
+}
+
 .recording-status {
   flex-basis: 100%;
   margin: 0;
@@ -721,15 +765,16 @@ p {
   .studio {
     height: 100svh;
     display: grid;
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(23rem, 1fr) auto;
     gap: 1rem;
   }
 
   .recording {
+    min-height: 0;
     align-content: start;
     margin-top: 0;
     overflow-y: auto;
-    scroll-padding-top: 7.75rem;
+    scroll-padding-top: 11rem;
   }
 
   .recording-toolbar {

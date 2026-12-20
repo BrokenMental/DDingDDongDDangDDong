@@ -1,5 +1,6 @@
 import { bassPitch, playRecording } from './instruments.js';
 import { setupRepeatEditor } from './repeat-editor.js';
+import { setupTempo } from './tempo.js';
 
 // 이름 변경 전에 저장한 곡도 같은 키로 읽고 쓴다.
 const storageKey = 'DDiiiNGDDoooNG.tracks.v1';
@@ -52,6 +53,7 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument }) {
   const instrumentNames = new Map(Array.from(document.querySelectorAll('[data-instrument]'), (button) => [button.dataset.instrument, button.textContent]));
   const repeatEditor = setupRepeatEditor({ instrumentNames, getInstrument, getSounds, saveRepeat });
   const tracks = readTracks();
+  const tempo = setupTempo();
   const activeEvents = new Map();
   const rows = new Map();
   let nextId = tracks.reduce((latest, track) => Math.max(latest, track.id), 0) + 1;
@@ -75,6 +77,7 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument }) {
   function render() {
     const project = arrangement();
     const busy = Boolean(draft || playback);
+    tempo.setBusy(busy);
     addButton.disabled = busy;
     repeatEditor.setBusy(busy);
     playButton.textContent = playback && !draft ? '재생 정지' : '재생';
@@ -99,8 +102,8 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument }) {
     }
 
     if (draft) {
-      if (!draft.elapsed) status.textContent = '반주 준비 중';
-      else status.textContent = `${draft.track.name} · ${playback ? '반주와 함께 녹음 중' : '녹음 중'}`;
+      if (!draft.elapsed) status.textContent = '녹음 준비 중';
+      else status.textContent = recordingLabel();
     } else if (playback) {
       status.textContent = loopInput.checked ? '반복 재생 중' : '재생 중';
     } else {
@@ -156,12 +159,22 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument }) {
     }
   }
 
+  function recordingLabel() {
+    return draft.track.name + (draft.backing && playback ? ' · 반주와 함께 녹음 중' : ' · 녹음 중');
+  }
+
   function updatePlayhead() {
     const clock = draft?.elapsed ?? playbackClock;
     trackEditor.classList.toggle('has-playhead', Boolean(clock));
     if (!clock) return;
 
-    let position = Math.max(0, clock());
+    const elapsed = clock();
+    if (draft?.timing.lead) {
+      const remaining = Math.min(4, Math.ceil(-elapsed / draft.timing.rate / draft.timing.beat));
+      const text = remaining > 0 ? '녹음 시작까지 ' + remaining + '박' : recordingLabel();
+      if (status.textContent !== text) status.textContent = text;
+    }
+    let position = Math.max(0, elapsed);
     if (draft && position > timelineDuration) renderNotes(position);
     if (!draft && loopInput.checked && playbackDuration) position %= playbackDuration;
     trackEditor.style.setProperty('--playhead', `${Math.min(position / timelineDuration * 100, 100)}%`);
@@ -268,6 +281,7 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument }) {
   }
 
   function finishPlayback() {
+    if (!draft) tempo.stop();
     playback = undefined;
     playbackClock = undefined;
     render();
@@ -278,7 +292,7 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument }) {
     if (draft && !draft.elapsed) draft = undefined;
     renderNotes();
     finishPlayback();
-    status.textContent = '연주를 재생할 수 없습니다. 다시 시도해 주세요.';
+    if (!draft) status.textContent = '연주를 재생할 수 없습니다. 다시 시도해 주세요.';
   }
 
   function endEvent(event, end) {
@@ -286,6 +300,7 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument }) {
   }
 
   function finishRecording() {
+    tempo.stop();
     playback?.stop();
     playback = undefined;
     playbackClock = undefined;
@@ -345,21 +360,20 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument }) {
 
     repeatEditor.closeFor(track);
     if (track !== selectedTrack) chooseTrack(track);
-    draft = { track, events: [] };
     const backing = arrangement(track);
-    if (backing.tracks.length) {
-      playback = playRecording(backing, {
-        loop: false,
-        voice: voiceSelect.value,
-        onStart(elapsed) {
-          draft.elapsed = elapsed;
-          render();
-        },
-      }, finishPlayback, playbackError);
-    } else {
-      const start = performance.now();
-      draft.elapsed = () => (performance.now() - start) / 1000;
-    }
+    const timing = tempo.session(true);
+    draft = { track, events: [], timing, backing: backing.tracks.length > 0 };
+    playback = playRecording(backing, {
+      loop: false,
+      voice: voiceSelect.value,
+      rate: timing.rate,
+      lead: timing.lead,
+      onStart(elapsed, context, startAt) {
+        timing.start(context, startAt);
+        draft.elapsed = elapsed;
+        render();
+      },
+    }, finishPlayback, playbackError);
     render();
   }
 
@@ -369,11 +383,15 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument }) {
       finishPlayback();
     } else {
       const project = arrangement();
+      const timing = tempo.session(false, loopInput.checked ? Infinity : project.duration);
       playbackDuration = project.duration;
       playback = playRecording(project, {
         loop: loopInput.checked,
         voice: voiceSelect.value,
-        onStart(elapsed) {
+        rate: timing.rate,
+        lead: 0,
+        onStart(elapsed, context, startAt) {
+          timing.start(context, startAt);
           playbackClock = elapsed;
           render();
         },
@@ -388,7 +406,7 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument }) {
 
   return {
     noteOn(note, instrument) {
-      if (!draft?.elapsed) return;
+      if (!draft?.elapsed || (draft.timing.lead && draft.elapsed() < 0)) return;
       const sound = instrument === 'bass' ? bassPitch(note.sound) : note.sound;
       const event = { instrument, sound, start: Math.max(0, draft.elapsed()), duration: 0 };
       draft.events.push(event);

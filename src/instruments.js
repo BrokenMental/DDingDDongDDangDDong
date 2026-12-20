@@ -163,10 +163,38 @@ function createInstruments(context, mix, preferences) {
   };
 }
 
-async function enableAudio() {
+export async function enableAudio() {
   const context = getContext();
   if (context.state !== 'running') await start();
   return context;
+}
+
+// Loop one bar on the audio clock so UI scheduling never sets the beat.
+export function startClicks(context, startAt, beat, duration) {
+  masterOutput ??= createMasterOutput();
+  const rate = context.sampleRate;
+  const buffer = context.createBuffer(2, Math.round(4 * beat * rate), rate);
+  const data = buffer.getChannelData(0);
+  for (let n = 0; n < 4; n++) {
+    const offset = Math.round(n * beat * rate);
+    const frequency = n === 0 ? 1320 : 880;
+    for (let i = 0; i < rate * 0.05; i++) {
+      const t = i / rate;
+      data[offset + i] = 0.18 * Math.sin(2 * Math.PI * frequency * t) * Math.exp(-105 * t);
+    }
+  }
+  buffer.getChannelData(1).set(data);
+  const source = context.createBufferSource();
+  source.buffer = buffer;
+  source.loop = true;
+  source.playbackRate.value = buffer.duration / (4 * beat);
+  source.connect(masterOutput.input);
+  source.start(startAt);
+  if (Number.isFinite(duration)) source.stop(startAt + duration);
+  return () => {
+    source.stop();
+    source.disconnect();
+  };
 }
 
 export async function prepareSampledInstrument(instrument) {
@@ -203,7 +231,7 @@ export function playSound(instrument, sound, onError) {
   };
 }
 
-export function playRecording(recording, { loop, voice, onStart }, onEnd, onError) {
+export function playRecording(recording, { loop, voice, onStart, rate, lead }, onEnd, onError) {
   const scheduled = [];
   const trackInstruments = [];
   const preferences = structuredClone(settings);
@@ -237,9 +265,11 @@ export function playRecording(recording, { loop, voice, onStart }, onEnd, onErro
     const samples = new Map(await Promise.all(Array.from(sampled, async (instrument) => [instrument, await sampledInstruments.get(instrument).load()])));
     if (cancelled) return;
 
-    transport = context.transport;
-    transport.loop = loop;
-    if (loop) transport.setLoopPoints(0, recording.duration);
+    if (recording.tracks.length) {
+      transport = context.transport;
+      transport.loop = loop;
+      if (loop) transport.setLoopPoints(0, recording.duration / rate);
+    }
 
     const playbackVoice = instrument => instrument === 'drums' ? 'drums' : voice || instrument;
     let tail = 0.4;
@@ -261,27 +291,27 @@ export function playRecording(recording, { loop, voice, onStart }, onEnd, onErro
               instruments.drums[sound](time);
             } else {
               const pitched = samples.has(selected) ? instruments.sampler(selected, samples.get(selected)) : instruments[selected];
-              pitched.triggerAttackRelease(note, duration, time);
+              pitched.triggerAttackRelease(note, duration / rate, time);
             }
           } catch (error) {
             fail(error);
           }
-        }, track.offset + start);
+        }, (track.offset + start) / rate);
         scheduled.push(eventId);
       }
     }
 
-    if (!loop) {
+    if (transport && !loop) {
       // Let the final release or drum tail decay before disconnecting the playback instruments.
       scheduled.push(transport.schedule(() => {
         stop();
         onEnd();
-      }, recording.duration + tail));
+      }, recording.duration / rate + tail));
     }
-    const startAt = context.now();
-    transport.start(startAt, 0);
+    const startAt = context.now() + lead;
+    transport?.start(startAt, 0);
     // Record against the same clock time used to start a live note over the backing tracks.
-    onStart?.(() => context.immediate() - startAt);
+    onStart(() => (context.immediate() - startAt) * rate, context, startAt);
   }
 
   function fail(error) {
