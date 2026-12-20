@@ -3,7 +3,7 @@ import { enableAudio, startClicks } from './instruments.js';
 const key = 'dding-tempo-v1';
 const valid = value => Number.isInteger(value) && value >= 40 && value <= 240;
 
-export function setupTempo() {
+export function setupTempo(onGridChange) {
   const input = document.querySelector('#bpm');
   const practice = document.querySelector('#practice');
   const click = document.querySelector('#metronome');
@@ -89,6 +89,7 @@ export function setupTempo() {
       bpm = Math.max(40, Math.min(240, Math.round(input.valueAsNumber || bpm)));
       if (control === sync) reference = sync.checked ? bpm : null;
       display();
+      if (control === input || control === sync) onGridChange();
       try {
         localStorage.setItem(key, JSON.stringify({ bpm, reference, click: click.checked, count: count.checked }));
       } catch {
@@ -100,6 +101,9 @@ export function setupTempo() {
 
   return {
     stop,
+    get gridBpm() {
+      return reference ?? bpm;
+    },
     setBusy(busy) {
       for (const control of [input, practice, click, count, sync]) control.disabled = busy;
     },

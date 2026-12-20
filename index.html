@@ -165,6 +165,21 @@
               </label>
               <button type="button" data-track-reset>초기화</button>
             </div>
+            <details class="quantize" hidden>
+              <summary>박자 보정 <span data-quantize-state></span></summary>
+              <div>
+                <select data-division aria-label="보정 간격">
+                  <option value="0">끄기</option>
+                  <option value="4">4분음표</option>
+                  <option value="8">8분음표</option>
+                  <option value="16">16분음표</option>
+                  <option value="32">32분음표</option>
+                </select>
+                <label>강도 <output></output>
+                  <input data-strength type="range" min="0" max="100" value="100" />
+                </label>
+              </div>
+            </details>
           </div>
           <div class="track-notes" role="img"><div class="track-clips"></div></div>
         </li>

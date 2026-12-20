@@ -1,6 +1,7 @@
 import { bassPitch, playRecording } from './instruments.js';
 import { setupRepeatEditor } from './repeat-editor.js';
 import { setupTempo } from './tempo.js';
+import { trackTiming, validQuantize } from './quantize.js';
 
 // 이름 변경 전에 저장한 곡도 같은 키로 읽고 쓴다.
 const storageKey = 'DDiiiNGDDoooNG.tracks.v1';
@@ -30,6 +31,7 @@ function readTracks() {
         validTime(track.offset) && validTime(track.duration) && Array.isArray(track.events) &&
         track.events.every(validEvent)).map(track => ({
           ...track,
+          quantize: !track.repeat && validQuantize(track.quantize) ? track.quantize : undefined,
           volume: Number.isInteger(track.volume) && track.volume >= 0 && track.volume <= 150 ? track.volume : 100,
           pan: Number.isInteger(track.pan) && Math.abs(track.pan) <= 100 ? track.pan : 0,
         }));
@@ -53,7 +55,10 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument }) {
   const instrumentNames = new Map(Array.from(document.querySelectorAll('[data-instrument]'), (button) => [button.dataset.instrument, button.textContent]));
   const repeatEditor = setupRepeatEditor({ instrumentNames, getInstrument, getSounds, saveRepeat });
   const tracks = readTracks();
-  const tempo = setupTempo();
+  const tempo = setupTempo(() => {
+    renderNotes();
+    render();
+  });
   const activeEvents = new Map();
   const rows = new Map();
   let nextId = tracks.reduce((latest, track) => Math.max(latest, track.id), 0) + 1;
@@ -67,9 +72,10 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument }) {
   let saveFailed = false;
 
   function arrangement(exclude) {
-    const recorded = tracks.filter((track) => track !== exclude && track.events.length);
+    const recorded = tracks.filter(track => track !== exclude && track.events.length)
+      .map(track => trackTiming(track, tempo.gridBpm));
     return {
-      tracks: recorded.filter((track) => !track.muted),
+      tracks: recorded.filter(({ track }) => !track.muted),
       duration: recorded.reduce((latest, track) => Math.max(latest, track.offset + track.duration), 0),
     };
   }
@@ -96,9 +102,19 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument }) {
       record.textContent = recordLabel;
       record.setAttribute('aria-label', `${track.name} ${recordLabel}`);
       row.querySelector('[data-track-repeat]').hidden = !track.repeat;
-      for (const control of row.querySelectorAll('button, input')) {
+      row.querySelector('.quantize').hidden = !track.events.length || Boolean(track.repeat);
+      const division = row.querySelector('[data-division]');
+      division.value = track.quantize?.division ?? 0;
+      const strength = row.querySelector('[data-strength]');
+      strength.value = track.quantize?.strength ?? 100;
+      strength.previousElementSibling.value = strength.value + '%';
+      strength.setAttribute('aria-valuetext', strength.value + '%');
+      row.querySelector('[data-quantize-state]').textContent = track.quantize
+        ? division.selectedOptions[0].textContent + ' · ' + strength.value + '%' : '꺼짐';
+      for (const control of row.querySelectorAll('button, input, select')) {
         control.disabled = control.closest('.track-mix') ? recording : busy && !(recording && control === record);
       }
+      strength.disabled = busy || !track.quantize;
     }
 
     if (draft) {
@@ -139,17 +155,19 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument }) {
       row.querySelector('[data-track-instrument]').textContent = instrumentNames.get(trackInstrument(track));
       lane.classList.toggle('is-muted', track.muted);
       lane.setAttribute('aria-label', `${track.name} ${track.repeat ? '반복음' : '녹음 노트'} ${track.events.length}개`);
-      const heights = track.events.map(noteHeight);
+      const { events, offset } = trackTiming(track, tempo.gridBpm);
+      const heights = events.map(noteHeight);
       const highest = heights.reduce((peak, value) => Math.max(peak, value), -Infinity);
       const lowest = heights.reduce((floor, value) => Math.min(floor, value), Infinity);
-      const notes = track.events.map((event, index) => {
+      const notes = events.map((event, index) => {
         const note = document.createElement('span');
-        const start = track.offset + event.start;
+        const start = offset + event.start;
         const label = drumNames[event.sound] ?? event.sound.replace('#', '♯');
         note.className = 'recorded-note';
         note.dataset.instrumentKind = event.instrument;
         note.textContent = label;
         note.title = `${label} · 시작 ${start.toFixed(2)}초 · 길이 ${event.duration.toFixed(2)}초`;
+        if (track.quantize) note.title += ' · 원래 시작 ' + (track.offset + track.events[index].start).toFixed(2) + '초';
         note.style.left = `${start / timelineDuration * 100}%`;
         note.style.width = `${event.duration / timelineDuration * 100}%`;
         note.style.setProperty('--note-y', highest === lowest ? 0.5 : (highest - heights[index]) / (highest - lowest));
@@ -201,10 +219,24 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument }) {
     const select = row.querySelector('[data-track-select]');
     const record = row.querySelector('[data-track-record]');
     const repeat = row.querySelector('[data-track-repeat]');
+    const division = row.querySelector('[data-division]');
+    const strength = row.querySelector('[data-strength]');
     const volume = row.querySelector('[data-track-volume]');
     const pan = row.querySelector('[data-track-pan]');
     const reset = row.querySelector('[data-track-reset]');
     rows.set(track, row);
+
+    division.addEventListener('change', () => {
+      track.quantize = Number(division.value)
+        ? { division: Number(division.value), strength: strength.valueAsNumber } : undefined;
+      save();
+    });
+    strength.addEventListener('input', () => {
+      track.quantize.strength = strength.valueAsNumber;
+      renderNotes();
+      render();
+    });
+    strength.addEventListener('change', () => save(false));
 
     function showMix() {
       const position = track.pan === 0 ? '중앙' : (track.pan < 0 ? '왼쪽 ' : '오른쪽 ') + Math.abs(track.pan);
@@ -236,6 +268,8 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument }) {
 
     function updateLabels() {
       row.setAttribute('aria-label', track.name);
+      division.setAttribute('aria-label', track.name + ' 박자 보정 간격');
+      strength.setAttribute('aria-label', track.name + ' 박자 보정 강도');
       volume.setAttribute('aria-label', track.name + ' 음량');
       pan.setAttribute('aria-label', track.name + ' 좌우 위치');
       reset.setAttribute('aria-label', track.name + ' 음량과 좌우 위치 초기화');
@@ -321,6 +355,7 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument }) {
     track.events = events.map((event) => ({ ...event, start: event.start - offset }));
     track.instrument = events[0].instrument;
     delete track.repeat;
+    delete track.quantize;
     rows.get(track).querySelector('[data-track-offset]').value = offset;
     save();
   }

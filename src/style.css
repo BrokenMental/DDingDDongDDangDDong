@@ -577,7 +577,31 @@ p {
   font-variant-numeric: tabular-nums;
 }
 
-.track-controls .track-mix input[type="range"] {
+.quantize {
+  text-align: left;
+  font-size: 0.85rem;
+}
+
+.quantize summary {
+  cursor: pointer;
+  padding-block: 0.25rem;
+}
+
+.quantize span, .quantize output {
+  float: right;
+  color: #bcec9e;
+  font-variant-numeric: tabular-nums;
+}
+
+.quantize div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.35rem;
+}
+
+.track-controls :is(.track-mix, .quantize) input[type="range"] {
   width: 100%;
   min-height: 1.6rem;
   display: block;

@@ -273,13 +273,13 @@ export function playRecording(recording, { loop, voice, onStart, rate, lead }, o
 
     const playbackVoice = instrument => instrument === 'drums' ? 'drums' : voice || instrument;
     let tail = 0.4;
-    for (const track of recording.tracks) {
-      const used = new Set(track.events.map(event => playbackVoice(event.instrument)));
+    for (const { track, events, offset } of recording.tracks) {
+      const used = new Set(events.map(event => playbackVoice(event.instrument)));
       const mix = startMix(context, preferences, track, used);
       mixes.set(track, mix);
       const instruments = createInstruments(context, mix, preferences);
       trackInstruments.push(instruments);
-      for (const { instrument, sound, start, duration } of track.events) {
+      for (const { instrument, sound, start, duration } of events) {
         const selected = playbackVoice(instrument);
         tail = Math.max(tail, tailSeconds(preferences[selected]) + (selected === 'drums' ? 0.4 : 0));
         const octaveShift = isGuitar(instrument) || isGuitar(selected) ? 0 : (instrument === 'bass' ? 2 : 0) - (selected === 'bass' ? 2 : 0);
@@ -296,7 +296,7 @@ export function playRecording(recording, { loop, voice, onStart, rate, lead }, o
           } catch (error) {
             fail(error);
           }
-        }, (track.offset + start) / rate);
+        }, (offset + start) / rate);
         scheduled.push(eventId);
       }
     }
