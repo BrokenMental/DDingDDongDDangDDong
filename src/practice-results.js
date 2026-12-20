@@ -4,18 +4,26 @@ export function rhythmAttempt(notes) {
   const expected = notes.flatMap(note => note.tones.map(({ sound, beats, dynamic, pedal }) => ({
     sound, beats, dynamic, pedal, note, start: null, lengthOK: false,
   })));
+  const marks = new Map();
+  const mark = (note, reason) => {
+    if (!marks.has(note.beat)) marks.set(note.beat, new Set());
+    marks.get(note.beat).add(reason);
+  };
   const faults = {};
   const miss = page => { faults[page] = (faults[page] ?? 0) + 1; };
   const end = notes.at(-1).beat + notes.at(-1).beats;
   let extra = 0;
 
   return {
-    end,
+    end, marks,
     press(sound, time, expression) {
       if (time < -0.22 || time >= end) return;
       const hit = expected.find(e => e.sound === sound && e.start === null &&
         Math.abs(time - e.note.beat) <= Math.min(0.22, e.beats * 0.48));
       if (!hit) {
+        const nearest = notes.reduce((a, b) => Math.abs(time - a.beat) <= Math.abs(time - b.beat) ? a : b);
+        const correctPitch = nearest.tones.some(t => t.sound === sound);
+        mark(nearest, correctPitch ? '박' : '음');
         extra++;
         miss(notes[0].page + Math.max(0, Math.floor(time / notes[0].pageLength)));
         return;
@@ -23,6 +31,7 @@ export function rhythmAttempt(notes) {
       const separate = expected.some(other => other.note === hit.note &&
         other.start !== null && !pending.has(other.sound));
       if (separate) {
+        mark(hit.note, '박');
         extra++;
         miss(hit.note.page);
         return;
@@ -43,6 +52,9 @@ export function rhythmAttempt(notes) {
       let timing = 0;
       let length = 0;
       for (const hit of expected) {
+        if (hit.start === null) mark(hit.note, '박');
+        else if (!hit.lengthOK) mark(hit.note, '길');
+        if (hit.dynamic && !hit.expressive) mark(hit.note, '표');
         if (hit.start !== null) timing++;
         if (hit.lengthOK) length++;
         else errors[hit.note.page] = (errors[hit.note.page] ?? 0) + 1;

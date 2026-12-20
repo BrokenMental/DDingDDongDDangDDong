@@ -130,7 +130,7 @@
               </select>
               <button type="button" id="challenge">박자 도전</button>
               <button type="button" id="scores" aria-haspopup="dialog">성장 기록</button>
-              <button type="button" id="library-open" aria-haspopup="dialog" title="MusicXML 열기">내 악보</button>
+              <button type="button" id="library-open" aria-haspopup="dialog" title="클래식과 내 악보">악보함</button>
               <select id="score-zoom" aria-label="악보 배율">
                 <option value="0.8">80%</option>
                 <option value="1" selected>100%</option>
@@ -139,7 +139,15 @@
               </select>
               <label><input type="checkbox" id="hints" checked /> 힌트</label>
             </div>
-            <p id="lesson-tip"></p>
+            <div class="lesson-guide">
+              <p id="lesson-tip"></p>
+              <select id="study-hand" aria-label="연습할 손" hidden>
+                <option value="both">양손</option>
+                <option value="right">오른손</option>
+                <option value="left">왼손</option>
+              </select>
+              <label id="backing-label" hidden><input id="backing" type="checkbox" checked /> 도전 반주</label>
+            </div>
             <div id="score" role="img"></div>
             <div class="lesson-feedback">
               <span id="lesson-count"></span>
@@ -288,7 +296,11 @@
       </template>
     </main>
     <dialog id="score-library" aria-labelledby="library-title">
-      <header><h2 id="library-title">내 악보</h2><button id="close-library">닫기</button></header>
+      <header><h2 id="library-title">악보함</h2><button id="close-library">닫기</button></header>
+      <h3>무료 클래식 · 연습용 편곡</h3>
+      <select id="classic-level" aria-label="클래식 난이도"><option value="">전체 난이도</option><option>초급</option><option>중급</option><option>고급</option></select>
+      <div id="classics"></div>
+      <h3>내 악보</h3>
       <p>한 손 또는 양손 악보 · .musicxml · .xml · .mxl</p>
       <button type="button" id="import-score">＋ MusicXML 열기</button>
       <input type="file" id="score-file" accept=".musicxml,.xml,.mxl" hidden />
@@ -307,6 +319,13 @@
         <h2 id="journal-title">성장 기록</h2>
         <button type="button" id="close-journal">닫기</button>
       </header>
+      <div class="diary-navigation">
+        <button id="week-prev" type="button">← 이전 7일</button>
+        <button id="week-next" type="button">다음 7일 →</button>
+      </div>
+      <div id="study-week"></div>
+      <p>시간은 10초 이내로 이어진 건반 입력을 합산합니다. 일별 평균은 한 손과 구간 도전도 포함합니다.</p>
+      <h3>곡별 기록</h3>
       <p>단계 전체로 마친 박자 도전만 기록합니다. 최근 20회까지 볼 수 있어요.</p>
       <select id="journal-lesson" aria-label="기록을 볼 연습"></select>
       <p id="journal-best"></p>
@@ -318,6 +337,7 @@
         <button id="close-sheet" type="button">닫기</button>
       </header>
       <p>두 마디를 선택하면 그 구간부터 새로 연습합니다.</p>
+      <p id="mark-guide" hidden>음 · 다른 음　박 · 박자 또는 누락　길 · 길이　표 · 강약·페달</p>
       <div id="sheet-pages"></div>
     </dialog>
     <dialog id="song-manager" aria-labelledby="song-heading">

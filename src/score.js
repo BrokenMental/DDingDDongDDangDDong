@@ -72,6 +72,7 @@ export function scoreMarkup(visible, last, split, { grandStaff: grand, signature
     ${staff(width - 6, !split && last, false, false, signature, meter)}
     ${split ? staff(width - 6, last, true, false, signature, meter) : ''}
     ${grand ? '<path d="M8 30V262 M398 30V262 ' + (single ? '' : 'M702 30V262') + '" stroke="#313947" stroke-width="2"/><g transform="translate(0 168)">' + staff(width - 6, last, false, true, signature, meter) + '</g>' : ''}
+    <path class="play-cursor" d="M0 8V${grand ? 327 : 145}" visibility="hidden"/>
     ${visible.map((note, index) => {
       const symbols = grand || note.rests ? [...note.tones, ...(note.rests ?? [])].map((tone, i) => {
         const peers = note.tones.filter(t => t.bass === tone.bass);

@@ -1591,8 +1591,41 @@ p {
   .song-bar .modes button { padding-inline: 0.3rem; font-size: 0.8rem; }
 }
 
-@media (max-width: 22rem) {
+@media (max-width: 26rem) {
   #lesson .lesson-controls { gap: 0.25rem; }
   #lesson .lesson-controls :is(select, button) { padding: 0.35rem 0.25rem; }
   #lesson .lesson-controls #exercise { max-width: 10.5rem; }
+}
+
+.lesson-guide { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; font-size: 0.85rem; }
+.lesson-guide #lesson-tip { flex: 1 1 12rem; }
+#lesson .lesson-guide select { padding-block: 0.28rem; }
+#backing-label { cursor: pointer; }
+#backing { accent-color: var(--accent); }
+.play-cursor { stroke: #384bce; stroke-width: 2; opacity: 0.75; pointer-events: none; }
+.score-note.other-hand { opacity: 0.48; }
+.score-note.other-hand rect { visibility: hidden; }
+:is(#score, #sheet-pages) .bad-pitch .score-note { color: #b11541; }
+:is(#score, #sheet-pages) .bad-rhythm .score-note { color: #9b4704; }
+:is(#score, #sheet-pages) .study-mark {
+  font: 800 15px system-ui, sans-serif;
+  fill: #953f03;
+  stroke: #f2f5ff;
+  stroke-width: 3px;
+  paint-order: stroke;
+}
+:is(#score, #sheet-pages) .bad-pitch .study-mark { fill: #b11541; }
+#classics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 0.5rem; }
+#score-library h3, #journal h3 { font-size: 1rem; margin: 1.2rem 0 0.6rem; }
+#classic-level { color: var(--text); background: var(--control); border: 1px solid var(--line); border-radius: 0.4rem; padding: 0.4rem; margin-bottom: 0.5rem; }
+#classics small { display: block; color: var(--muted); margin-top: 0.25rem; }
+#study-week div { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.5rem; font-size: 0.8rem; margin-block: 0.4rem; font-variant-numeric: tabular-nums; }
+#study-week progress { min-width: 0; width: 100%; accent-color: var(--accent); }
+#journal #study-week p { color: var(--accent); font-weight: bold; }
+
+.diary-navigation { display: flex; justify-content: space-between; margin-top: 0.8rem; }
+.diary-navigation button:disabled { opacity: 0.45; }
+@media (max-width: 40rem) {
+  .lesson-guide { gap: 0.3rem; }
+  .lesson-guide #lesson-tip { flex-basis: 100%; }
 }
