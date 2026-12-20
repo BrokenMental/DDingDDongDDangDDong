@@ -1,0 +1,75 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { lessons, phrase, practiceRange, scorePages } from '../src/lessons.js';
+import { rhythmAttempt, loadProgress, saveProgress } from '../src/practice-results.js';
+
+const score = (index, page = -1) => practiceRange(scorePages(phrase(lessons[index])), page);
+
+test('all arrangements admit a perfect performance, including rests and the final release', () => {
+  for (const [index] of lessons.entries()) {
+    const notes = score(index);
+    const run = rhythmAttempt(notes);
+    let total = 0;
+    for (const note of notes) {
+      for (const tone of note.tones) {
+        assert.match(tone.sound, /^([A-G][34]|C5)$/);
+        run.press(tone.sound, note.beat);
+        total++;
+      }
+      for (const tone of note.tones) run.release(tone.sound, note.beat + note.beats);
+    }
+    assert.deepEqual(run.result(), { timing: total, length: total, total, extra: 0, errors: {} });
+  }
+  assert.equal(score(16).length, 42);
+  assert.equal(score(16).flatMap(n => n.tones).length, 84);
+});
+
+test('late, short, missing and extra notes are distinct from count-in and silence', () => {
+  const run = rhythmAttempt(score(0));
+  run.press('C4', -1);
+  run.press('C4', -0.1);
+  run.release('C4', 0.1);
+  run.press('D4', 1.25);
+  run.press('E4', 2);
+  run.release('E4', 2.95);
+  run.press('D4', 3);
+  run.press('C4', 8.2);
+  assert.deepEqual(run.result(), { timing: 3, length: 1, total: 8, extra: 1, errors: { 0: 8 } });
+  const part = rhythmAttempt(score(11, 1));
+  part.press('C4', 7);
+  assert.equal(part.result().extra, 1);
+  assert.deepEqual(part.result().errors, { 1: 8 });
+});
+
+test('a chord requires overlapping keys and independent key releases', () => {
+  const run = rhythmAttempt(score(14));
+  run.press('C4', -0.1);
+  run.release('C4', 0);
+  run.press('E4', 0.1);
+  assert.equal(run.result().timing, 1);
+  run.press('F4', 2);
+  run.press('D4', 2.05);
+  run.release('F4', 4);
+  run.release('D4', 3);
+  assert.equal(run.result().length, 1);
+  assert.equal(run.result().timing, 3);
+});
+
+test('reading progress survives reload and fails safely with corrupt or blocked storage', t => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'localStorage', original);
+    else delete globalThis.localStorage;
+  });
+  let data = '{';
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
+    getItem: () => data, setItem: (_, value) => { data = value; },
+  } });
+  assert.deepEqual(loadProgress().records, []);
+  const progress = { index: 0, records: [{ position: 3, range: '-1', errors: { 0: 1 } }] };
+  assert.equal(saveProgress(progress), true);
+  assert.deepEqual(loadProgress(), progress);
+  Object.defineProperty(globalThis, 'localStorage', { get() { throw Error('blocked'); } });
+  assert.equal(saveProgress(progress), false);
+  assert.deepEqual(loadProgress().records, []);
+});

@@ -214,6 +214,7 @@ function releaseNote(input) {
     const active = heldSounds.get(note.sound);
     active.controls.delete(note);
     if (active.controls.size === 0) {
+      practice.release(note.sound);
       if (spaceDown || latched) sustained.set(note.sound, active);
       else finishNote(active);
       heldSounds.delete(note.sound);

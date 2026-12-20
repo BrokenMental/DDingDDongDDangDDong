@@ -1,8 +1,19 @@
 // [diatonic steps from middle C, beats]. A null position is a quarter rest.
-const lowerPitches = ['B3', 'A3', 'G3'];
-const lowerNames = ['낮은 시', '낮은 라', '낮은 솔'];
+const lowerPitches = ['B3', 'A3', 'G3', 'F3', 'E3', 'D3', 'C3'];
+const lowerNames = ['낮은 시', '낮은 라', '낮은 솔', '낮은 파', '낮은 미', '낮은 레', '낮은 도'];
 export const pitches = ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5'];
 export const names = ['도', '레', '미', '파', '솔', '라', '시', '높은 도'];
+
+// C major study arrangements. The optional third value is a simultaneous pitch.
+const opening = [0, 0, 4, 4, 5, 5, 4, 3, 3, 2, 2, 1, 1, 0];
+const middle = [4, 4, 3, 3, 2, 2, 1];
+const twinkle = [...opening, ...middle, ...middle, ...opening].map((step, i) =>
+  [step, i % 7 === 6 ? 2 : 1]);
+const bass = [-7, -7, -7, -7, -4, -4, -7, -4, -4, -7, -7, -3, -3, -7];
+const response = [-7, -7, -4, -4, -7, -7, -3];
+const left = [...bass, ...response, ...response, ...bass];
+const duet = twinkle.map(([step, beats], i) => [step, beats, left[i]]);
+const joy = [2, 2, 3, 4, 4, 3, 2, 1, 0, 0, 1, 2];
 
 // Original 16-bar melody. The returning theme varies the ending of the first phrase.
 const theme = [
@@ -102,14 +113,49 @@ export const lessons = [
     tip: '16마디를 이어서 연주하세요. 두 마디마다 악보가 넘어갑니다. 익숙해지면 힌트를 끄고 도전하세요.',
     notes: [...theme, ...answer, ...bridge, ...ending].flat(),
   },
+  {
+    title: '작은 별 · 선율',
+    tip: '같은 음이 반복되면 건반을 놓았다 다시 누르세요. 두 마디 끝마다 두 박을 채워 보세요.',
+    notes: twinkle,
+  },
+  {
+    title: '환희의 송가 · 주제',
+    tip: '베토벤 교향곡 9번의 주제예요. 점4분음표는 한 박 반, 뒤따르는 8분음표는 반 박입니다.',
+    notes: [...joy.map(n => [n, 1]), [2, 1.5], [1, 0.5], [1, 2],
+      ...joy.map(n => [n, 1]), [1, 1.5], [0, 0.5], [0, 2]],
+  },
+  {
+    title: '두 음 화음',
+    tip: '세로로 나란한 음표는 함께 눌러요. 한 음을 누른 채 다른 음을 더하고 다음 화음 전에 놓으세요.',
+    notes: [[0, 2, 2], [1, 2, 3], [2, 2, 4], [0, 2, 2]],
+  },
+  {
+    title: '작은 별 · 양손 첫걸음',
+    tip: '위 오선은 오른손, 아래 낮은음자리표는 왼손이에요. 첫 음은 가운데 도(A)와 낮은 도(Q)를 함께 누르세요.',
+    grandStaff: true,
+    notes: duet.slice(0, 14),
+  },
+  {
+    title: '작은 별 · 양손 완주',
+    tip: '힌트 없이 양손으로 12마디를 연주하세요. 두 마디마다 악보가 넘어갑니다.',
+    grandStaff: true, recital: true,
+    notes: duet,
+  },
 ];
 
 export function phrase(lesson) {
   let beat = 0;
-  return lesson.notes.map(([step, beats]) => {
-    const sound = step === null ? null : step < 0 ? lowerPitches[-step - 1] : pitches[step];
-    const name = step === null ? '쉼' : step < 0 ? lowerNames[-step - 1] : names[step];
-    const note = { step, sound, name, beat, beats };
+  function pitch(step) {
+    return {
+      step,
+      sound: step === null ? null : step < 0 ? lowerPitches[-step - 1] : pitches[step],
+      name: step === null ? '쉼' : step < 0 ? lowerNames[-step - 1] : names[step],
+    };
+  }
+  return lesson.notes.map(([step, beats, harmony]) => {
+    const tones = [pitch(step)];
+    if (harmony !== undefined) tones.push(pitch(harmony));
+    const note = { ...tones[0], tones: step === null ? [] : tones, beat, beats };
     beat += beats;
     return note;
   });
@@ -117,9 +163,9 @@ export function phrase(lesson) {
 
 export function demonstration(notes, bpm) {
   const seconds = 60 / bpm;
-  const events = notes.filter(note => note.sound).map(({ sound, beat, beats }) => ({
+  const events = notes.flatMap(({ tones, beat, beats }) => tones.map(({ sound }) => ({
     instrument: 'grand', sound, start: beat * seconds, duration: beats * seconds,
-  }));
+  })));
   const last = notes.at(-1);
   return {
     duration: (last.beat + last.beats) * seconds,

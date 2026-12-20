@@ -1522,3 +1522,19 @@ p {
 }
 #sheet button:is(:hover, [aria-current]) { background: #95baff33; border-color: var(--accent); }
 #sheet svg { display: block; width: 100%; max-height: 16svh; margin-top: 0.4rem; border-radius: 0.4rem; background: #f2f5ff; }
+
+#challenge, #review {
+  background: #a2b6ff24;
+  color: #dce3ff;
+}
+#lesson :is(#challenge, #review):hover { background: #a2b6ff42; }
+#lesson button:disabled { opacity: 0.6; cursor: default; }
+#score.grand { min-height: clamp(9rem, min(28svh, 40vw), 18rem); }
+.studio[data-mode="learn"]:has(.recital) .key :is(.sound-name, kbd) { visibility: hidden; }
+#lesson.recital label { display: none; }
+#lesson, .lesson-controls, .lesson-feedback { min-width: 0; }
+#lesson select { max-width: 100%; }
+@media (max-width: 65rem) {
+  .lesson-controls { gap: 0.35rem; font-size: 0.8rem; }
+  #lesson .lesson-controls :is(select, button) { padding: 0.4rem; }
+}

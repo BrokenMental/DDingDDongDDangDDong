@@ -4,8 +4,8 @@ import { lessons, phrase, demonstration, scorePages, practiceRange } from '../sr
 
 test('lessons progress from two bars to a complete 16-bar melody', () => {
   assert.deepEqual(lessons.map(lesson => scorePages(phrase(lesson)).length * 2),
-    [2, 2, 2, 2, 2, 2, 2, 4, 4, 8, 8, 16]);
-  assert.deepEqual(lessons.at(-1).notes, [...lessons[9].notes, ...lessons[10].notes]);
+    [2, 2, 2, 2, 2, 2, 2, 4, 4, 8, 8, 16, 12, 8, 2, 4, 12]);
+  assert.deepEqual(lessons[11].notes, [...lessons[9].notes, ...lessons[10].notes]);
   for (const lesson of lessons) {
     const notes = phrase(lesson);
     let total = 0;
@@ -18,7 +18,7 @@ test('lessons progress from two bars to a complete 16-bar melody', () => {
         assert.ok(note.name);
       }
       assert.equal(note.beat, total);
-      assert.ok([0.5, 1, 2, 4].includes(note.beats));
+      assert.ok([0.5, 1, 1.5, 2, 4].includes(note.beats));
       assert.ok(note.beat % 4 + note.beats <= 4);
       total += note.beats;
     }
@@ -38,12 +38,13 @@ test('playback observes rests, including the end of a selected pair of bars', ()
         assert.equal(notes[0].beat, 0);
         assert.equal(notes[0].page, Math.max(0, index));
         assert.equal(notes.at(-1).count, sounded.length);
+        const tones = sounded.flatMap(n => n.tones.map(t => ({ ...n, ...t })));
         assert.ok(Math.abs(clip.duration - bars * 240 / bpm) < 1e-9);
-        assert.deepEqual(clip.tracks[0].events.map(e => e.sound), sounded.map(n => n.sound));
+        assert.deepEqual(clip.tracks[0].events.map(e => e.sound), tones.map(n => n.sound));
         clip.tracks[0].events.forEach((event, i) => {
           assert.equal(event.instrument, 'grand');
-          assert.ok(Math.abs(event.start - sounded[i].beat * 60 / bpm) < 1e-9);
-          assert.ok(Math.abs(event.duration - sounded[i].beats * 60 / bpm) < 1e-9);
+          assert.ok(Math.abs(event.start - tones[i].beat * 60 / bpm) < 1e-9);
+          assert.ok(Math.abs(event.duration - tones[i].beats * 60 / bpm) < 1e-9);
         });
       }
     }
@@ -51,7 +52,7 @@ test('playback observes rests, including the end of a selected pair of bars', ()
 });
 
 test('the finale uses both octaves, eighth notes and rests in eight pages', () => {
-  const pages = scorePages(phrase(lessons.at(-1)));
+  const pages = scorePages(phrase(lessons[11]));
   const score = practiceRange(pages, -1);
   assert.equal(score.at(-1).count, 60);
   assert.deepEqual(score.filter(note => note.beat % 8 === 0).map(n => n.page), [0, 1, 2, 3, 4, 5, 6, 7]);

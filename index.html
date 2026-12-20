@@ -122,18 +122,20 @@
               <select id="lesson-range" aria-label="연습 범위" hidden></select>
               <button type="button" id="open-sheet" aria-haspopup="dialog" hidden>전체 악보</button>
               <button type="button" id="listen">▶ 먼저 듣기</button>
-              <select id="lesson-speed" aria-label="시범 연주 속도">
+              <select id="lesson-speed" aria-label="연습과 시범 속도">
                 <option value="60">느리게 · 60 BPM</option>
                 <option value="90" selected>보통 · 90 BPM</option>
                 <option value="120">빠르게 · 120 BPM</option>
               </select>
-              <label><input type="checkbox" id="hints" checked /> 계이름·건반 힌트</label>
+              <button type="button" id="challenge">박자 도전</button>
+              <label><input type="checkbox" id="hints" checked /> 힌트</label>
             </div>
             <p id="lesson-tip"></p>
             <div id="score" role="img"></div>
             <div class="lesson-feedback">
               <span id="lesson-count"></span>
               <span id="lesson-message" role="status"></span>
+              <button type="button" id="review" hidden>약점 반복</button>
               <button type="button" id="restart">처음부터</button>
               <button type="button" id="next-lesson" hidden>다음 연습 →</button>
             </div>
