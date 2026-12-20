@@ -3,7 +3,7 @@ import { enableAudio, startClicks } from './instruments.js';
 const key = 'dding-tempo-v1';
 const valid = value => Number.isInteger(value) && value >= 40 && value <= 240;
 
-export function setupTempo(onGridChange) {
+export function setupTempo(onGridChange, save) {
   const input = document.querySelector('#bpm');
   const practice = document.querySelector('#practice');
   const click = document.querySelector('#metronome');
@@ -90,17 +90,24 @@ export function setupTempo(onGridChange) {
       if (control === sync) reference = sync.checked ? bpm : null;
       display();
       if (control === input || control === sync) onGridChange();
-      try {
-        localStorage.setItem(key, JSON.stringify({ bpm, reference, click: click.checked, count: count.checked }));
-      } catch {
-        label.textContent = '이 창에서만 유지됩니다.';
-      }
+      save();
       if (control === input && practice.getAttribute('aria-pressed') === 'true') preview();
     });
   }
 
   return {
     stop,
+    snapshot() {
+      return { bpm, reference, click: click.checked, count: count.checked };
+    },
+    restore(value) {
+      stop();
+      bpm = value.bpm;
+      reference = value.reference;
+      click.checked = value.click;
+      count.checked = value.count;
+      display();
+    },
     get gridBpm() {
       return reference ?? bpm;
     },

@@ -3,8 +3,10 @@ import { setupRepeatEditor } from './repeat-editor.js';
 import { setupTempo } from './tempo.js';
 import { trackTiming, validQuantize } from './quantize.js';
 import { setupPianoRoll } from './piano-roll.js';
+import { setupSongs } from './song-manager.js';
+import { settings } from './resonance.js';
 
-// 이름 변경 전에 저장한 곡도 같은 키로 읽고 쓴다.
+// Import the original single-song data only when no library exists.
 const storageKey = 'DDiiiNGDDoooNG.tracks.v1';
 const pitchClasses = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const drumNames = { kick: '킥', snare: '스네어', closedHat: '닫힌 하이햇', openHat: '열린 하이햇' };
@@ -32,6 +34,8 @@ function readTracks() {
         validTime(track.offset) && validTime(track.duration) && Array.isArray(track.events) &&
         track.events.every(validEvent)).map(track => ({
           ...track,
+          instrument: track.instrument ?? track.events[0]?.instrument ?? 'grand',
+          muted: Boolean(track.muted),
           quantize: !track.repeat && validQuantize(track.quantize) ? track.quantize : undefined,
           volume: Number.isInteger(track.volume) && track.volume >= 0 && track.volume <= 150 ? track.volume : 100,
           pan: Number.isInteger(track.pan) && Math.abs(track.pan) <= 100 ? track.pan : 0,
@@ -43,7 +47,7 @@ function readTracks() {
   return [];
 }
 
-export function setupRecording({ getInstrument, getSounds, selectInstrument, releaseAllNotes }) {
+export function setupRecording({ getInstrument, getSounds, selectInstrument, releaseAllNotes, restoreResonance }) {
   const addButton = document.querySelector('[data-add-track]');
   const playButton = document.querySelector('[data-play]');
   const voiceSelect = document.querySelector('#playback-voice');
@@ -55,15 +59,15 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument, rel
   const status = document.querySelector('.recording-status');
   const instrumentNames = new Map(Array.from(document.querySelectorAll('[data-instrument]'), (button) => [button.dataset.instrument, button.textContent]));
   const repeatEditor = setupRepeatEditor({ instrumentNames, getInstrument, getSounds, saveRepeat });
-  const tracks = readTracks();
+  let tracks = readTracks();
   const tempo = setupTempo(() => {
     renderNotes();
     render();
-  });
+  }, () => songs.save());
   const openRoll = setupPianoRoll({ getSounds, instrumentNames, tempo, commit: commitRoll });
   const activeEvents = new Map();
   const rows = new Map();
-  let nextId = tracks.reduce((latest, track) => Math.max(latest, track.id), 0) + 1;
+  let nextId;
   let selectedTrack;
   let draft;
   let playback;
@@ -71,7 +75,36 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument, rel
   let playbackDuration = 0;
   let timelineDuration = 4;
   let playheadFrame;
-  let saveFailed = false;
+  const songs = setupSongs({
+    getSounds, restore: restoreSong,
+    prepare() {
+      tempo.stop();
+      releaseAllNotes();
+    },
+    snapshot(source = tracks) {
+      return {
+        tracks: source, tempo: tempo.snapshot(), resonance: structuredClone(settings),
+        voice: voiceSelect.value, loop: loopInput.checked,
+      };
+    },
+  });
+
+  function restoreSong(song) {
+    releaseAllNotes();
+    if (!document.querySelector('#repeat-editor').hidden) repeatEditor.close();
+    tempo.restore(song.tempo);
+    restoreResonance(song.resonance);
+    voiceSelect.value = song.voice;
+    loopInput.checked = song.loop;
+    selectedTrack = undefined;
+    tracks = song.tracks;
+    nextId = tracks.reduce((latest, track) => Math.max(latest, track.id), 0) + 1;
+    rows.clear();
+    trackList.replaceChildren();
+    for (const track of tracks) addRow(track);
+    renderNotes();
+    render();
+  }
 
   function arrangement(exclude) {
     const recorded = tracks.filter(track => track !== exclude && track.events.length)
@@ -86,6 +119,7 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument, rel
     const project = arrangement();
     const busy = Boolean(draft || playback);
     tempo.setBusy(busy);
+    songs.setBusy(busy);
     addButton.disabled = busy;
     repeatEditor.setBusy(busy);
     playButton.textContent = playback && !draft ? '재생 정지' : '재생';
@@ -127,33 +161,22 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument, rel
       status.textContent = loopInput.checked ? '반복 재생 중' : '재생 중';
     } else {
       const summary = tracks.length ? `${tracks.length}개 트랙 · ${project.duration.toFixed(1)}초` : '하단에서 악기를 고르고 트랙을 추가하세요.';
-      status.textContent = saveFailed ? `${summary} · 브라우저 저장 공간을 사용할 수 없습니다.` : summary;
+      status.textContent = summary;
     }
     cancelAnimationFrame(playheadFrame);
     updatePlayhead();
   }
 
   function save(refreshNotes = true) {
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(tracks));
-      saveFailed = false;
-    } catch (error) {
-      console.warn('Could not save tracks', error);
-      saveFailed = true;
-    }
+    songs.save();
     if (refreshNotes) renderNotes();
     render();
   }
 
   function commitRoll(track, changes) {
     const updated = { ...track, ...changes };
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(tracks.map(item => item === track ? updated : item)));
-    } catch {
-      return false;
-    }
+    if (!songs.save(tracks.map(item => item === track ? updated : item))) return false;
     Object.assign(track, changes);
-    saveFailed = false;
     renderNotes();
     render();
     return true;
@@ -458,11 +481,11 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument, rel
     }
   });
 
-  for (const track of tracks) addRow(track);
-  renderNotes();
-  render();
+  loopInput.onchange = voiceSelect.onchange = () => songs.save();
+  restoreSong(songs.initial);
 
   return {
+    saveSong: () => songs.save(),
     noteOn(note, instrument) {
       if (!draft?.elapsed || (draft.timing.lead && draft.elapsed() < 0)) return;
       const sound = instrument === 'bass' ? bassPitch(note.sound) : note.sound;

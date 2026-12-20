@@ -68,6 +68,7 @@ export function setupRepeatEditor({ instrumentNames, getInstrument, getSounds, s
   });
 
   return {
+    close,
     open,
     closeFor(track) {
       if (target === track) close();

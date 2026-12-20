@@ -352,8 +352,48 @@ p {
   gap: 0.5rem 1rem;
 }
 
+.song-bar, #song-manager div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.song-bar { width: 100%; }
+#song-list { flex: 1; min-width: 0; }
+
+#song-manager {
+  box-sizing: border-box;
+  width: min(30rem, 94vw);
+  background: #222430;
+  color: inherit;
+  border: 1px solid #53596f;
+  border-radius: 1rem;
+  padding: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+#song-manager::backdrop { background: #090b13ba; }
+#song-manager h2 { margin: 0; }
+#song-manager p { margin: 0.75rem 0; color: #c0c4d5; }
+#song-manager #song-message, #song-warning { color: #ffca95; margin: 0.6rem 0; }
+#song-manager label { display: grid; gap: 0.35rem; margin-bottom: 0.6rem; }
+#song-manager :is(button, #song-title) {
+  min-width: 0;
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 0.6rem;
+  border: 1px solid #53596f;
+  border-radius: 0.5rem;
+  color: inherit;
+  background: #303344;
+}
+
+#song-manager button { cursor: pointer; }
+#song-manager #song-delete { color: #ffb9a7; margin-right: auto; }
+#song-manager #song-close { background: #bcec9e; color: #202c1a; }
+
 .recording h2 {
-  flex-basis: 100%;
   margin: 0;
   text-align: left;
   font-size: 1.125rem;

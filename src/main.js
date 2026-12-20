@@ -1,7 +1,7 @@
 import { bassPitch, isGuitar, isSampledInstrument, playSound, prepareSampledInstrument, updateResonance } from './instruments.js';
 import { setupRecording } from './recording.js';
 import { createGuitarControls, guitarSounds } from './guitar-controls.js';
-import { defaultSettings, presetSettings, saveSettings, settings } from './resonance.js';
+import { defaultSettings, presetSettings, settings } from './resonance.js';
 import { setupCustomPresets } from './custom-presets.js';
 
 const keyboard = document.querySelector('.keyboard');
@@ -68,7 +68,6 @@ const heldInputs = new Map();
 const heldSounds = new Map();
 const preparedInstruments = new Set();
 let instrument = 'grand';
-const recorder = setupRecording({ getInstrument: () => instrument, getSounds, selectInstrument, releaseAllNotes });
 
 const presetButtons = document.querySelectorAll('[data-preset]');
 const release = document.querySelector('#release');
@@ -102,7 +101,7 @@ function changeSettings(current) {
   settings[instrument] = current;
   updateResonance(instrument);
   renderResonance();
-  document.querySelector('#sound-warning').textContent = saveSettings() ? '' : '이 창에서만 울림 설정을 유지합니다.';
+  recorder.saveSong();
 }
 
 for (const button of presetButtons) {
@@ -118,7 +117,17 @@ for (const control of [release, ambience, room]) {
 document.querySelector('#reset-sound').addEventListener('click', () => changeSettings(defaultSettings(instrument)));
 const showCustomPresets = setupCustomPresets(changeSettings);
 showCustomPresets(instrument);
-renderResonance();
+const recorder = setupRecording({
+  getInstrument: () => instrument, getSounds, selectInstrument, releaseAllNotes,
+  restoreResonance(values) {
+    for (const name of Object.keys(settings)) {
+      settings[name] = values[name];
+      updateResonance(name);
+    }
+    document.querySelector('#preset-status').textContent = '';
+    renderResonance();
+  },
+});
 
 function finishNote(active) {
   recorder.noteOff(active);
@@ -287,7 +296,7 @@ document.addEventListener('click', (event) => {
 room.addEventListener('change', () => room.blur());
 
 window.addEventListener('keydown', (event) => {
-  if (document.querySelector('#piano-roll').open) return;
+  if (document.querySelector('dialog[open]')) return;
   if (event.defaultPrevented || event.isComposing || event.key === 'Process' ||
       event.ctrlKey || event.altKey || event.metaKey) return;
 

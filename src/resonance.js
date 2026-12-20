@@ -67,15 +67,6 @@ function loadSettings(name) {
 
 export const settings = Object.fromEntries(Object.keys(defaults).map(name => [name, loadSettings(name)]));
 
-export function saveSettings() {
-  try {
-    localStorage.setItem(storageKey, JSON.stringify(settings));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 export function tailSeconds({ release, amount, room }) {
   return release + (amount ? rooms[room] : 0) + 0.08;
 }

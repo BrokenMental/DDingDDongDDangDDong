@@ -13,7 +13,12 @@
       <h1>DDing<span>DDong</span>DDang<span>DDong</span></h1>
       <section class="recording" aria-labelledby="track-heading">
         <div class="recording-toolbar">
-          <h2 id="track-heading">곡 만들기</h2>
+          <div class="song-bar">
+            <h2 id="track-heading">곡 만들기</h2>
+            <select id="song-list" aria-label="저장한 곡"></select>
+            <button type="button" id="manage-songs" aria-haspopup="dialog">곡 관리</button>
+          </div>
+          <p id="song-warning" role="alert" hidden></p>
           <div class="recording-actions">
             <button type="button" data-add-track>＋ 트랙 추가</button>
             <button type="button" data-add-repeat aria-expanded="false" aria-controls="repeat-editor">반복음 추가</button>
@@ -96,7 +101,6 @@
             <ul id="saved-presets" aria-label="저장한 울림"></ul>
           </details>
         </div>
-        <div role="status" id="sound-warning"></div>
         <div data-surface="keyboard">
           <p class="keyboard-scroll-help" id="keyboard-scroll-help">건반을 좌우로 밀어 전체 음역을 연주하세요.</p>
           <div class="keyboard-viewport">
@@ -186,6 +190,27 @@
         </li>
       </template>
     </main>
+    <dialog id="song-manager" aria-labelledby="song-heading">
+      <h2 id="song-heading">곡 관리</h2>
+      <p id="current-song"></p>
+      <label>곡 제목 <input id="song-title" maxlength="60" autocomplete="off" /></label>
+      <div>
+        <button type="button" id="song-rename">제목 변경</button>
+        <button type="button" id="song-copy">다른 이름으로 저장</button>
+        <button type="button" id="song-new">새 곡</button>
+      </div>
+      <p>편집 내용은 이 브라우저에 자동 저장됩니다. 다른 기기에서 이어서 작업하려면 프로젝트 파일을 옮기세요.</p>
+      <div>
+        <button type="button" id="song-export">파일 내보내기</button>
+        <button type="button" id="song-import">파일 불러오기</button>
+        <input type="file" id="song-file" accept=".json,application/json" hidden />
+      </div>
+      <p id="song-message" role="status"></p>
+      <div>
+        <button type="button" id="song-delete">현재 곡 삭제</button>
+        <button type="button" id="song-close">닫기</button>
+      </div>
+    </dialog>
     <dialog id="piano-roll" aria-labelledby="roll-title">
       <header>
         <h2 id="roll-title">피아노 롤</h2>
