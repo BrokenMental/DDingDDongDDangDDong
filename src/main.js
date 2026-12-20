@@ -282,7 +282,7 @@ for (const button of instrumentButtons) {
 // Return pointer users to playing mode while preserving keyboard button activation.
 document.addEventListener('click', (event) => {
   const button = event.target.closest('button');
-  if (event.detail && button === document.activeElement) button.blur();
+  if (event.detail && button === document.activeElement && !button.closest('dialog')) button.blur();
 });
 room.addEventListener('change', () => room.blur());
 

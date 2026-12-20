@@ -1,6 +1,6 @@
 import { playRecording } from './instruments.js';
 import { trackTiming } from './quantize.js';
-import { editedTake, rollTime } from './roll-timing.js';
+import { copyPhrase, editedTake, pastePhrase, rollTime } from './roll-timing.js';
 
 const rowHeight = 26;
 const keyWidth = 76;
@@ -21,6 +21,14 @@ export function setupPianoRoll({ getSounds, instrumentNames, tempo, commit }) {
   const preview = field('preview');
   const status = field('status');
   const history = [];
+  const multi = field('multi');
+  const copy = field('copy');
+  const paste = field('paste');
+  const position = field('position');
+  const marker = document.createElement('div');
+  marker.className = 'roll-position';
+  let picked = new Set();
+  let clipboard;
   let track, events, selected, sounds, beat, scale, drag, playback;
 
   function step() {
@@ -35,25 +43,55 @@ export function setupPianoRoll({ getSounds, instrumentNames, tempo, commit }) {
 
   function remember() {
     stop();
-    history.push({ events: structuredClone(events), index: events.indexOf(selected), part: part.value });
+    history.push(structuredClone({ events, picked, part: part.value, position: position.value }));
     if (history.length > 50) history.shift();
   }
 
+  function choose(notes) {
+    picked = new Set(notes);
+    selected = picked.size === 1 ? picked.values().next().value : undefined;
+  }
+
+  function refreshSelection(notes) {
+    choose(notes);
+    for (const button of board.querySelectorAll('.roll-note')) {
+      button.setAttribute('aria-pressed', String(picked.has(events[Number(button.dataset.index)])));
+    }
+    showFields();
+  }
+
+  function toggleNote(note) {
+    if (picked.has(note)) picked.delete(note);
+    else picked.add(note);
+    refreshSelection(picked);
+  }
+
+  function showPosition() {
+    const x = position.valueAsNumber * scale;
+    marker.hidden = !Number.isFinite(x) || x < 0 || keyWidth + x >= parseFloat(board.style.width);
+    if (!marker.hidden) marker.style.left = keyWidth + x + 'px';
+  }
+  function setPosition(time) {
+    position.value = Number(time.toFixed(9));
+    showPosition();
+  }
+  position.oninput = showPosition;
+
   function showFields() {
-    for (const control of [pitch, start, length, remove, selection]) control.disabled = !selected;
+    for (const control of [pitch, start, length]) control.disabled = !selected;
+    selection.disabled = field('all').disabled = !selection.options.length;
+    remove.disabled = copy.disabled = field('clear').disabled = !picked.size;
+    remove.textContent = picked.size > 1 ? picked.size + '음 삭제' : '음 삭제';
+    paste.disabled = clipboard?.instrument !== part.value;
+    paste.textContent = clipboard ? '붙여넣기 (' + clipboard.notes.length + ')' : '붙여넣기';
+    paste.title = clipboard ? instrumentNames.get(clipboard.instrument) + ' 트랙에 붙여넣기' : '먼저 음을 복사하세요.';
     pitch.value = selected?.sound ?? '';
     start.value = selected ? seconds(selected.start) : '';
     length.value = selected ? seconds(selected.duration) : '';
     selection.value = events.indexOf(selected);
     field('undo').disabled = !history.length;
     preview.disabled = !events.length;
-    status.textContent = '트랙 시작 기준 · 전체 ' + events.length + '음';
-  }
-
-  function selectButton(button) {
-    selected = events[Number(button.dataset.index)];
-    for (const note of board.querySelectorAll('.roll-note')) note.setAttribute('aria-pressed', String(note === button));
-    showFields();
+    status.textContent = '트랙 시작 기준 · 전체 ' + events.length + '음 · 선택 ' + picked.size + '음';
   }
 
   function place(button, event) {
@@ -64,10 +102,12 @@ export function setupPianoRoll({ getSounds, instrumentNames, tempo, commit }) {
     button.title = sounds[index].name + ' · ' + seconds(event.start) + '초 · 길이 ' + seconds(event.duration) + '초';
     button.setAttribute('aria-label', button.title);
     button.firstElementChild.textContent = sounds[index].name;
-    button.setAttribute('aria-pressed', String(event === selected));
+    button.setAttribute('aria-pressed', String(picked.has(event)));
   }
 
   function draw(reveal = false) {
+    // The focused note is about to be replaced. Keep shortcuts inside the editor.
+    if (board.contains(document.activeElement)) scroll.focus({ preventScroll: true });
     const end = events.reduce((last, event) => Math.max(last, event.start + event.duration), track.duration);
     const beats = Math.max(12, Math.ceil(end / beat) + 4);
     scale = Math.min(112 / beat, 10000000 / (beats * beat));
@@ -109,8 +149,10 @@ export function setupPianoRoll({ getSounds, instrumentNames, tempo, commit }) {
       place(button, event);
       selection.add(new Option(button.title, i));
       board.append(button);
-      if (event === selected) active = button;
+      if (picked.has(event) && (!active || event.start < events[active.dataset.index].start)) active = button;
     });
+    board.append(marker);
+    showPosition();
     showFields();
     if (reveal && active) {
       scroll.scrollLeft = Math.max(0, active.offsetLeft - keyWidth - 50);
@@ -118,7 +160,7 @@ export function setupPianoRoll({ getSounds, instrumentNames, tempo, commit }) {
     }
   }
 
-  function showPart(event) {
+  function showPart(notes) {
     sounds = [...getSounds(part.value)].reverse();
     for (const note of events) {
       if (note.instrument === part.value && !sounds.some(item => item.sound === note.sound)) {
@@ -126,25 +168,48 @@ export function setupPianoRoll({ getSounds, instrumentNames, tempo, commit }) {
       }
     }
     pitch.replaceChildren(...sounds.map(item => new Option(item.name, item.sound)));
-    selected = event ?? events.find(item => item.instrument === part.value);
+    choose(notes ?? events.filter(item => item.instrument === part.value).slice(0, 1));
     scroll.scrollLeft = scroll.scrollTop = 0;
     draw(true);
   }
 
   function add(sound, time, reveal) {
     remember();
-    selected = { instrument: part.value, sound, start: rollTime(time, step()), duration: step() || beat / 2 };
+    choose([{ instrument: part.value, sound, start: rollTime(time, step()), duration: step() || beat / 2 }]);
     events.push(selected);
     draw(reveal);
   }
 
   function deleteNote() {
-    if (!selected) return;
+    if (!picked.size) return;
     remember();
-    events.splice(events.indexOf(selected), 1);
-    selected = events.find(item => item.instrument === part.value);
+    events = events.filter(event => !picked.has(event));
+    choose([]);
     draw();
   }
+
+  multi.onclick = () => multi.setAttribute('aria-pressed', String(multi.getAttribute('aria-pressed') !== 'true'));
+  field('all').onclick = () => refreshSelection(events.filter(event => event.instrument === part.value));
+  field('clear').onclick = () => refreshSelection([]);
+  copy.onclick = () => {
+    clipboard = { instrument: part.value, ...copyPhrase(events.filter(note => picked.has(note))) };
+    setPosition(clipboard.end);
+    showFields();
+    status.textContent = picked.size + '음을 복사했습니다. 시간 눈금에서 붙여넣을 위치를 바꿀 수 있습니다.';
+  };
+  paste.onclick = () => {
+    const phrase = pastePhrase(clipboard, position.valueAsNumber);
+    if (!phrase) {
+      status.textContent = '붙여넣을 위치에 0 이상의 초를 입력하세요.';
+      position.focus();
+      return;
+    }
+    remember();
+    events = events.concat(phrase.notes);
+    choose(phrase.notes);
+    setPosition(phrase.end);
+    draw(true);
+  };
 
   field('add').onclick = () => add(selected?.sound ?? sounds[Math.floor(sounds.length / 2)].sound,
     selected ? selected.start + selected.duration : 0, true);
@@ -154,12 +219,15 @@ export function setupPianoRoll({ getSounds, instrumentNames, tempo, commit }) {
     const previous = history.pop();
     events = previous.events;
     part.value = previous.part;
-    showPart(events[previous.index]);
+    position.value = previous.position;
+    showPart(previous.picked);
   };
   part.onchange = () => showPart();
   grid.onchange = () => draw();
   selection.onchange = () => {
-    selected = events[Number(selection.value)];
+    const note = events[Number(selection.value)];
+    if (multi.getAttribute('aria-pressed') === 'true') return toggleNote(note);
+    choose([note]);
     draw(true);
   };
   pitch.onchange = () => {
@@ -186,7 +254,8 @@ export function setupPianoRoll({ getSounds, instrumentNames, tempo, commit }) {
     if (event.button !== 0 || drag) return;
     const button = event.target.closest('.roll-note');
     if (!button) return;
-    selectButton(button);
+    if (toggleMode(event)) return;
+    refreshSelection([events[Number(button.dataset.index)]]);
     board.setPointerCapture(event.pointerId);
     drag = {
       id: event.pointerId, button, resize: event.target.tagName === 'I',
@@ -228,12 +297,24 @@ export function setupPianoRoll({ getSounds, instrumentNames, tempo, commit }) {
     }
   }
   board.onpointerup = board.onpointercancel = board.onlostpointercapture = endDrag;
+  function toggleMode(event) {
+    return event.shiftKey || event.ctrlKey || event.metaKey || multi.getAttribute('aria-pressed') === 'true';
+  }
   board.onclick = event => {
     const button = event.target.closest('.roll-note');
-    if (button) return selectButton(button);
-    if (!event.target.matches('.roll-lane')) return;
-    const row = Array.prototype.indexOf.call(board.children, event.target) - 1;
+    if (button) {
+      const note = events[Number(button.dataset.index)];
+      if (!toggleMode(event)) return refreshSelection([note]);
+      return toggleNote(note);
+    }
     const time = (event.clientX - board.getBoundingClientRect().left - keyWidth) / scale;
+    if (event.target.closest('.roll-ruler') && !event.target.matches('b')) {
+      setPosition(rollTime(time, step()));
+      return;
+    }
+    if (!event.target.matches('.roll-lane')) return;
+    if (toggleMode(event)) return;
+    const row = Array.prototype.indexOf.call(board.children, event.target) - 1;
     add(sounds[row].sound, time, false);
   };
 
@@ -263,9 +344,10 @@ export function setupPianoRoll({ getSounds, instrumentNames, tempo, commit }) {
   dialog.onkeydown = event => {
     if (drag || event.target.matches('input, select')) return;
     if (event.key === 'Delete' && !event.repeat) deleteNote();
-    if ((event.ctrlKey || event.metaKey) && event.code === 'KeyZ' && !event.shiftKey) {
+    const shortcut = { KeyA: 'all', KeyC: 'copy', KeyV: 'paste', KeyZ: 'undo' }[event.code];
+    if (shortcut && (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey) {
       event.preventDefault();
-      field('undo').click();
+      if (!event.repeat) field(shortcut).click();
     }
   };
   dialog.onclose = () => {
@@ -278,6 +360,8 @@ export function setupPianoRoll({ getSounds, instrumentNames, tempo, commit }) {
     tempo.stop();
     track = target;
     events = structuredClone(track.events);
+    position.value = 0;
+    multi.setAttribute('aria-pressed', 'false');
     beat = 60 / tempo.gridBpm;
     field('name').textContent = track.name;
     field('quantized').hidden = !track.quantize;

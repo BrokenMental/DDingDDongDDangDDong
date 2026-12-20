@@ -992,6 +992,21 @@ p {
 
 #piano-roll button#roll-delete { color: #ffb9a7; }
 
+#piano-roll button#roll-multi[aria-pressed="true"] {
+  background: #bcec9e;
+  color: #202c1a;
+}
+
+#roll-board .roll-ruler { cursor: crosshair; }
+
+.roll-position {
+  position: absolute;
+  inset-block: 0;
+  border-left: 2px solid #ffcb95;
+  z-index: 2;
+  pointer-events: none;
+}
+
 .roll-scroll {
   max-height: min(48svh, 27rem);
   overflow: auto;
