@@ -74,7 +74,8 @@ export function tailSeconds({ release, amount, room }) {
 // Share a synthetic stereo impulse across live and playback convolvers.
 const impulses = new Map();
 function impulse(context, room) {
-  if (!impulses.has(room)) {
+  const key = room + '-' + context.sampleRate;
+  if (!impulses.has(key)) {
     const length = Math.ceil(rooms[room] * context.sampleRate);
     const buffer = context.createBuffer(2, length, context.sampleRate);
     for (let channel = 0; channel < 2; channel++) {
@@ -83,16 +84,16 @@ function impulse(context, room) {
         data[i] = (Math.random() * 2 - 1) * (1 - i / length) ** 3;
       }
     }
-    impulses.set(room, buffer);
+    impulses.set(key, buffer);
   }
-  return impulses.get(room);
+  return impulses.get(key);
 }
 
 // One dry path per instrument and one shared convolver per space in this mix.
 export function createMix(context, master, preferences, track, used) {
   // Keep stereo samples intact and pan the entire track, including its reverb.
-  const panner = track ? new Panner({ pan: track.pan / 100, channelCount: 2 }).connect(master) : null;
-  const output = new Gain(track ? track.volume / 100 : 1).connect(panner ?? master);
+  const panner = track ? new Panner({ context, pan: track.pan / 100, channelCount: 2 }).connect(master) : null;
+  const output = new Gain({ context, gain: track ? track.volume / 100 : 1 }).connect(panner ?? master);
   const buses = new Map();
   const reverbs = new Map();
 
@@ -107,7 +108,7 @@ export function createMix(context, master, preferences, track, used) {
         reverb.connect(output.input);
         reverbs.set(room, reverb);
       }
-      const send = new Gain(0).connect(reverbs.get(room));
+      const send = new Gain({ context, gain: 0 }).connect(reverbs.get(room));
       bus.input.connect(send);
       bus.sends.set(room, send);
     }
@@ -127,7 +128,7 @@ export function createMix(context, master, preferences, track, used) {
       // Playback creates voices eagerly. Skip effect buses for unused voices.
       if (used && !used.has(name)) return output;
       if (!buses.has(name)) {
-        buses.set(name, { input: new Gain().connect(output), sends: new Map() });
+        buses.set(name, { input: new Gain({ context }).connect(output), sends: new Map() });
         update(name);
       }
       return buses.get(name).input;

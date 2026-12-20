@@ -1,7 +1,8 @@
 import { openLibrary, parseProject, projectFile, uniqueTitle, validSong } from './projects.js';
 import { defaultSettings, settings, validSettings } from './resonance.js';
+import { encodeWav, WavDurationError } from './wav.js';
 
-export function setupSongs({ getSounds, snapshot, restore, prepare }) {
+export function setupSongs({ getSounds, snapshot, restore, prepare, renderAudio }) {
   const list = document.querySelector('#song-list');
   const manage = document.querySelector('#manage-songs');
   const dialog = document.querySelector('#song-manager');
@@ -102,14 +103,44 @@ export function setupSongs({ getSounds, snapshot, restore, prepare }) {
     commit(songs, Math.min(library.active, songs.length - 1), true);
   };
 
-  field('export').onclick = () => {
-    const song = { ...snapshot(), title: library.current.title };
-    const blob = new Blob([projectFile(song)], { type: 'application/json' });
+  function download(blob, extension) {
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    link.download = song.title.replace(/[\\/:*?"<>|]/g, '_') + '.dding.json';
+    link.download = library.current.title.replace(/[\\/:*?"<>|]/g, '_') + extension;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+  }
+  function setLoading(busy) {
+    loading = busy;
+    for (const button of dialog.querySelectorAll('button, input')) button.disabled = busy;
+  }
+  field('wav').onclick = async () => {
+    if (loading) return;
+    setLoading(true);
+    message.textContent = '스테레오 WAV를 만드는 중입니다…';
+    try {
+      const audio = await renderAudio();
+      if (!audio) {
+        message.textContent = '소리가 나는 트랙이 없습니다. 녹음과 음소거, 음량을 확인하세요.';
+        return;
+      }
+      const wav = encodeWav(audio);
+      download(wav, '.wav');
+      message.textContent = 'WAV 다운로드를 요청했습니다. ' + audio.duration.toFixed(2) + '초 · 44.1 kHz · 16비트 스테레오';
+    } catch (error) {
+      if (error instanceof WavDurationError) {
+        message.textContent = error.message;
+      } else {
+        console.error(error);
+        message.textContent = 'WAV를 만들지 못했습니다. 악기 소리와 브라우저 메모리를 확인하세요.';
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+  field('export').onclick = () => {
+    const song = { ...snapshot(), title: library.current.title };
+    download(new Blob([projectFile(song)], { type: 'application/json' }), '.dding.json');
     message.textContent = '프로젝트 다운로드를 요청했습니다.';
   };
   field('import').onclick = () => file.click();
@@ -118,8 +149,7 @@ export function setupSongs({ getSounds, snapshot, restore, prepare }) {
     const [source] = file.files;
     if (!source || loading) return;
     file.value = '';
-    loading = true;
-    for (const button of dialog.querySelectorAll('button')) button.disabled = true;
+    setLoading(true);
     message.textContent = '파일 확인 중';
     try {
       if (source.size > 16 * 1024 * 1024) throw new Error('File too large');
@@ -128,8 +158,7 @@ export function setupSongs({ getSounds, snapshot, restore, prepare }) {
     } catch {
       message.textContent = '파일을 열 수 없습니다. 이 앱에서 내보낸 16MB 이하의 프로젝트 JSON인지 확인하세요.';
     } finally {
-      loading = false;
-      for (const button of dialog.querySelectorAll('button')) button.disabled = false;
+      setLoading(false);
     }
   };
 

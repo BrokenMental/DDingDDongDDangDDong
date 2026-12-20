@@ -1,4 +1,4 @@
-import { bassPitch, playRecording } from './instruments.js';
+import { bassPitch, playRecording, renderRecording } from './instruments.js';
 import { setupRepeatEditor } from './repeat-editor.js';
 import { setupTempo } from './tempo.js';
 import { trackTiming, validQuantize } from './quantize.js';
@@ -77,6 +77,13 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument, rel
   let playheadFrame;
   const songs = setupSongs({
     getSounds, restore: restoreSong,
+    renderAudio() {
+      const project = arrangement();
+      project.tracks = project.tracks.filter(({ track }) => track.volume > 0);
+      if (!project.tracks.length) return null;
+      const { rate } = tempo.session(false);
+      return renderRecording(project, voiceSelect.value, rate);
+    },
     prepare() {
       tempo.stop();
       releaseAllNotes();

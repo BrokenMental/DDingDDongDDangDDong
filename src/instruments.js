@@ -1,5 +1,6 @@
-import { Filter, FMSynth, MembraneSynth, MonoSynth, NoiseSynth, PolySynth, Sampler, Synth, WaveShaper, getContext, start } from 'tone';
+import { Filter, FMSynth, MembraneSynth, MonoSynth, NoiseSynth, OfflineContext, PolySynth, Sampler, Synth, WaveShaper, getContext, start } from 'tone';
 import { loadGrandSamples } from './grand-piano.js';
+import { WavDurationError } from './wav.js';
 import { loadAcousticSamples, loadBassGuitarSamples } from './guitar-samples.js';
 import { createMix, settings, tailSeconds } from './resonance.js';
 
@@ -30,15 +31,16 @@ function shiftOctave(sound, amount) {
   return sound.replace(/\d+$/, (octave) => Number(octave) + amount);
 }
 
-function createMasterOutput() {
+function createMasterOutput(context = getContext()) {
   const knee = 0.5;
   const span = 10 ** (-3 / 20) - knee;
   // Limit peaks in the mix without buffering the signal.
-  return new WaveShaper((sample) => {
+  const mapping = (sample) => {
     const magnitude = Math.abs(sample);
     if (magnitude <= knee) return sample;
     return Math.sign(sample) * (knee + span * Math.tanh((magnitude - knee) / span));
-  }, 2049).toDestination();
+  };
+  return new WaveShaper({ context, mapping, length: 2049 }).toDestination();
 }
 
 function startMix(context, preferences, track, used) {
@@ -64,6 +66,7 @@ function createInstruments(context, mix, preferences) {
   let bass;
 
   const piano = new PolySynth({
+    context,
     voice: FMSynth,
     volume: -17,
     options: {
@@ -76,6 +79,7 @@ function createInstruments(context, mix, preferences) {
   }).connect(mix.input('piano'));
 
   const synth = new PolySynth({
+    context,
     voice: Synth,
     volume: -22,
     options: {
@@ -85,6 +89,7 @@ function createInstruments(context, mix, preferences) {
   }).connect(mix.input('synth'));
 
   const kick = new PolySynth({
+    context,
     voice: MembraneSynth,
     volume: -11,
     options: {
@@ -95,14 +100,17 @@ function createInstruments(context, mix, preferences) {
   }).connect(mix.input('drums'));
 
   const noiseDrum = (volume, decay, type, frequency) => {
-    const filter = new Filter(frequency, type).connect(mix.input('drums'));
+    const filter = new Filter({ context, frequency, type }).connect(mix.input('drums'));
     filters.push(filter);
     return (time) => {
       const hit = new NoiseSynth({
+        context,
         volume,
         envelope: { attack: 0.002, decay, sustain: 0 },
       }).connect(filter);
       hit.triggerAttack(time);
+      // Offline clock callbacks run before the browser renders the graph.
+      if (context.isOffline) return;
       const timeout = context.setTimeout(() => {
         activeHits.delete(hit);
         hit.dispose();
@@ -116,6 +124,7 @@ function createInstruments(context, mix, preferences) {
     synth,
     get bass() {
       bass ??= new PolySynth({
+        context,
         voice: MonoSynth,
         volume: -15,
         options: {
@@ -131,7 +140,7 @@ function createInstruments(context, mix, preferences) {
       if (!samplers.has(instrument)) {
         const { release } = preferences[instrument];
         const { volume, attack } = sampledInstruments.get(instrument);
-        samplers.set(instrument, new Sampler({ urls: samples, volume, attack, release }).connect(mix.input(instrument)));
+        samplers.set(instrument, new Sampler({ context, urls: samples, volume, attack, release }).connect(mix.input(instrument)));
       }
       return samplers.get(instrument);
     },
@@ -231,6 +240,68 @@ export function playSound(instrument, sound, onError) {
   };
 }
 
+// Resolve instruments, pitches and timing once for both the live transport and the WAV.
+function playbackPlan(recording, voice, rate, preferences) {
+  const sampled = new Set();
+  let tail = 0.4;
+  let end = recording.duration / rate;
+  const tracks = recording.tracks.map(({ track, events, offset }) => {
+    const used = new Set();
+    const notes = events.map(({ instrument, sound, start, duration }) => {
+      const selected = instrument === 'drums' ? 'drums' : voice || instrument;
+      used.add(selected);
+      if (isSampledInstrument(selected)) sampled.add(selected);
+      const release = tailSeconds(preferences[selected]) + (selected === 'drums' ? 0.4 : 0);
+      tail = Math.max(tail, release);
+      const time = (offset + start) / rate;
+      const length = duration / rate;
+      end = Math.max(end, time + length + release);
+      const shift = isGuitar(instrument) || isGuitar(selected) ? 0 : (instrument === 'bass' ? 2 : 0) - (selected === 'bass' ? 2 : 0);
+      return { selected, note: shift ? shiftOctave(sound, shift) : sound, time, length };
+    });
+    return { track, notes, used };
+  });
+  return { tracks, sampled, tail, end };
+}
+
+async function loadSamples(sampled) {
+  return new Map(await Promise.all(Array.from(sampled, async name => [name, await sampledInstruments.get(name).load()])));
+}
+
+function trigger(instruments, samples, { selected, note, length }, time) {
+  if (selected === 'drums') {
+    instruments.drums[note](time);
+  } else {
+    const voice = samples.has(selected) ? instruments.sampler(selected, samples.get(selected)) : instruments[selected];
+    voice.triggerAttackRelease(note, length, time);
+  }
+}
+
+export async function renderRecording(recording, voice, rate) {
+  const preferences = structuredClone(settings);
+  const plan = playbackPlan(recording, voice, rate, preferences);
+  const sampleRate = 44100;
+  // Bound the combined stereo float, PCM and Blob allocations on long timelines.
+  if (plan.end > 600) throw new WavDurationError('잔향을 포함해 10분 이하인 곡만 WAV로 내보낼 수 있습니다.');
+  const samples = await loadSamples(plan.sampled);
+  const context = new OfflineContext(2, plan.end, sampleRate);
+  try {
+    const master = createMasterOutput(context);
+    for (const { track, notes, used } of plan.tracks) {
+      const mix = createMix(context, master, preferences, track, used);
+      const instruments = createInstruments(context, mix, preferences);
+      for (const note of notes) {
+        context.transport.schedule(time => trigger(instruments, samples, note, time), note.time);
+      }
+    }
+    context.transport.start(0);
+    const buffer = await context.render();
+    return buffer.get();
+  } finally {
+    context.dispose();
+  }
+}
+
 export function playRecording(recording, { loop, voice, onStart, rate, lead }, onEnd, onError) {
   const scheduled = [];
   const trackInstruments = [];
@@ -256,13 +327,8 @@ export function playRecording(recording, { loop, voice, onStart, rate, lead }, o
     const context = await enableAudio();
     if (cancelled) return;
 
-    const sampled = new Set();
-    for (const { events } of recording.tracks) {
-      for (const { instrument } of events) {
-        if (instrument !== 'drums' && isSampledInstrument(voice || instrument)) sampled.add(voice || instrument);
-      }
-    }
-    const samples = new Map(await Promise.all(Array.from(sampled, async (instrument) => [instrument, await sampledInstruments.get(instrument).load()])));
+    const plan = playbackPlan(recording, voice, rate, preferences);
+    const samples = await loadSamples(plan.sampled);
     if (cancelled) return;
 
     if (recording.tracks.length) {
@@ -271,32 +337,20 @@ export function playRecording(recording, { loop, voice, onStart, rate, lead }, o
       if (loop) transport.setLoopPoints(0, recording.duration / rate);
     }
 
-    const playbackVoice = instrument => instrument === 'drums' ? 'drums' : voice || instrument;
-    let tail = 0.4;
-    for (const { track, events, offset } of recording.tracks) {
-      const used = new Set(events.map(event => playbackVoice(event.instrument)));
+    for (const { track, notes, used } of plan.tracks) {
       const mix = startMix(context, preferences, track, used);
       mixes.set(track, mix);
       const instruments = createInstruments(context, mix, preferences);
       trackInstruments.push(instruments);
-      for (const { instrument, sound, start, duration } of events) {
-        const selected = playbackVoice(instrument);
-        tail = Math.max(tail, tailSeconds(preferences[selected]) + (selected === 'drums' ? 0.4 : 0));
-        const octaveShift = isGuitar(instrument) || isGuitar(selected) ? 0 : (instrument === 'bass' ? 2 : 0) - (selected === 'bass' ? 2 : 0);
-        const note = octaveShift ? shiftOctave(sound, octaveShift) : sound;
+      for (const note of notes) {
         const eventId = transport.schedule((time) => {
           if (cancelled) return;
           try {
-            if (selected === 'drums') {
-              instruments.drums[sound](time);
-            } else {
-              const pitched = samples.has(selected) ? instruments.sampler(selected, samples.get(selected)) : instruments[selected];
-              pitched.triggerAttackRelease(note, duration / rate, time);
-            }
+            trigger(instruments, samples, note, time);
           } catch (error) {
             fail(error);
           }
-        }, (offset + start) / rate);
+        }, note.time);
         scheduled.push(eventId);
       }
     }
@@ -306,7 +360,7 @@ export function playRecording(recording, { loop, voice, onStart, rate, lead }, o
       scheduled.push(transport.schedule(() => {
         stop();
         onEnd();
-      }, recording.duration / rate + tail));
+      }, recording.duration / rate + plan.tail));
     }
     const startAt = context.now() + lead;
     transport?.start(startAt, 0);

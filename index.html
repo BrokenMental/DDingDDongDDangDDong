@@ -199,10 +199,11 @@
         <button type="button" id="song-copy">다른 이름으로 저장</button>
         <button type="button" id="song-new">새 곡</button>
       </div>
-      <p>편집 내용은 이 브라우저에 자동 저장됩니다. 다른 기기에서 이어서 작업하려면 프로젝트 파일을 옮기세요.</p>
+      <p>감상용 WAV에는 메트로놈 없이 곡을 한 번 담습니다. 다른 기기에서 편집하려면 프로젝트 JSON을 옮기세요.</p>
       <div>
-        <button type="button" id="song-export">파일 내보내기</button>
-        <button type="button" id="song-import">파일 불러오기</button>
+        <button type="button" id="song-wav">WAV 내보내기</button>
+        <button type="button" id="song-export">JSON 내보내기</button>
+        <button type="button" id="song-import">JSON 불러오기</button>
         <input type="file" id="song-file" accept=".json,application/json" hidden />
       </div>
       <p id="song-message" role="status"></p>
