@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#171821" />
+    <meta name="theme-color" content="#0b1025" />
     <title>DDingDDongDDangDDong</title>
     <link rel="stylesheet" href="/src/style.css" />
     <script type="module" src="/src/main.js"></script>
@@ -89,8 +89,8 @@
             </form>
             <div class="empty-lane" aria-hidden="true">
               <svg width="180" height="52" viewBox="0 0 180 52" fill="none" stroke-linecap="round" stroke-width="6">
-                <path stroke="#bcec9e" d="M6 33h18m10-11h12m10 5h10m10-12h24m12 7h10m10-11h12m10 16h20"/>
-                <path stroke="#9bafff" d="M6 45h32m12-5h32m12 5h32m12-5h36"/>
+                <path stroke="#a8dfff" d="M6 33h18m10-11h12m10 5h10m10-12h24m12 7h10m10-11h12m10 16h20"/>
+                <path stroke="#c5afff" d="M6 45h32m12-5h32m12 5h32m12-5h36"/>
               </svg>
             </div>
             <fieldset id="tracks" class="track-editor" aria-label="트랙 편집" hidden>
@@ -119,6 +119,8 @@
           <section id="lesson" aria-label="피아노 악보 연습" hidden>
             <div class="lesson-controls">
               <select id="exercise" aria-label="연습 선택"></select>
+              <select id="lesson-range" aria-label="연습 범위" hidden></select>
+              <button type="button" id="open-sheet" aria-haspopup="dialog" hidden>전체 악보</button>
               <button type="button" id="listen">▶ 먼저 듣기</button>
               <select id="lesson-speed" aria-label="시범 연주 속도">
                 <option value="60">느리게 · 60 BPM</option>
@@ -272,6 +274,14 @@
         </li>
       </template>
     </main>
+    <dialog id="sheet" aria-labelledby="sheet-title">
+      <header>
+        <h2 id="sheet-title"></h2>
+        <button id="close-sheet" type="button">닫기</button>
+      </header>
+      <p>두 마디를 선택하면 그 구간부터 새로 연습합니다.</p>
+      <div id="sheet-pages"></div>
+    </dialog>
     <dialog id="song-manager" aria-labelledby="song-heading">
       <h2 id="song-heading">곡 관리</h2>
       <p id="current-song"></p>

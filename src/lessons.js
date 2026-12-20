@@ -1,6 +1,34 @@
-// Diatonic steps from middle C. Each entry is [staff position, quarter-note beats].
+// [diatonic steps from middle C, beats]. A null position is a quarter rest.
+const lowerPitches = ['B3', 'A3', 'G3'];
+const lowerNames = ['낮은 시', '낮은 라', '낮은 솔'];
 export const pitches = ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5'];
 export const names = ['도', '레', '미', '파', '솔', '라', '시', '높은 도'];
+
+// Original 16-bar melody. The returning theme varies the ending of the first phrase.
+const theme = [
+  [[0, 1], [2, 0.5], [3, 0.5], [4, 1], [2, 1]],
+  [[5, 1], [4, 1], [2, 2]],
+  [[3, 1], [2, 0.5], [1, 0.5], [0, 1], [-2, 1]],
+  [[1, 2], [-3, 1], [null, 1]],
+];
+const answer = [
+  [[0, 1], [2, 0.5], [3, 0.5], [4, 1], [5, 1]],
+  [[7, 2], [6, 1], [5, 1]],
+  [[4, 1], [2, 1], [3, 0.5], [2, 0.5], [1, 1]],
+  [[0, 2], [0, 1], [null, 1]],
+];
+const bridge = [
+  [[-2, 1], [0, 1], [2, 1], [5, 1]],
+  [[4, 1], [3, 0.5], [2, 0.5], [1, 2]],
+  [[-3, 1], [-1, 1], [1, 1], [3, 1]],
+  [[2, 1], [1, 0.5], [2, 0.5], [4, 1], [null, 1]],
+];
+const ending = [
+  theme[0],
+  [[5, 1], [7, 1], [4, 2]],
+  [[3, 0.5], [2, 0.5], [1, 1], [-3, 1], [-1, 1]],
+  [[0, 4]],
+];
 
 export const lessons = [
   {
@@ -33,12 +61,55 @@ export const lessons = [
     tip: '기둥 없이 둥글고 속이 빈 온음표는 네 박이에요. 시범을 듣고 마지막 도에서 하나부터 넷까지 세어 보세요.',
     notes: [[4, 1], [2, 1], [3, 1], [1, 1], [0, 4]],
   },
+  {
+    title: '가운데 도 아래로',
+    tip: '가운데 도 왼쪽의 낮은 시·라·솔로 내려가세요. 아래 두 번째 덧줄에 걸친 음은 낮은 라입니다.',
+    notes: [[0, 1], [-1, 1], [-2, 1], [-3, 1], [-2, 1], [-1, 1], [0, 2]],
+  },
+  {
+    title: '반 박씩 나누기',
+    tip: '꼬리가 하나 달린 8분음표 두 개를 한 박에 연주하세요. ‘하나, 둘 앤, 셋, 넷’을 세며 천천히 시작해 보세요.',
+    notes: [
+      [0, 1], [1, 0.5], [2, 0.5], [3, 1], [4, 1],
+      [4, 1], [3, 0.5], [2, 0.5], [1, 2],
+      [0, 0.5], [1, 0.5], [2, 1], [1, 0.5], [2, 0.5], [3, 1],
+      [4, 1], [1, 1], [0, 2],
+    ],
+  },
+  {
+    title: '쉼표와 도약',
+    tip: '4분쉼표에서 건반을 놓고 한 박 쉬세요. 미리 듣기로 쉬는 자리를 확인하고 낮은 솔에서 높은 솔까지 이동해 보세요.',
+    notes: [
+      [-3, 1], [-1, 1], [1, 1], [null, 1],
+      [0, 1], [2, 1], [4, 1], [null, 1],
+      [5, 1], [4, 0.5], [3, 0.5], [2, 1], [null, 1],
+      [1, 1], [-1, 1], [0, 2],
+    ],
+  },
+  {
+    title: '별빛 산책 · 앞부분',
+    tip: '첫 네 마디와 다음 네 마디의 끝을 비교하세요. 어려운 두 마디는 전체 악보에서 골라 연습해 보세요.',
+    notes: [...theme, ...answer].flat(),
+  },
+  {
+    title: '별빛 산책 · 뒷부분',
+    firstBar: 9,
+    tip: '낮은 라에서 시작해 음을 건너뛰며 올라가세요. 익숙한 첫 선율이 돌아오면 마지막 도까지 이어 보세요.',
+    notes: [...bridge, ...ending].flat(),
+  },
+  {
+    title: '별빛 산책 · 전곡',
+    tip: '16마디를 이어서 연주하세요. 두 마디마다 악보가 넘어갑니다. 익숙해지면 힌트를 끄고 도전하세요.',
+    notes: [...theme, ...answer, ...bridge, ...ending].flat(),
+  },
 ];
 
 export function phrase(lesson) {
   let beat = 0;
   return lesson.notes.map(([step, beats]) => {
-    const note = { step, sound: pitches[step], name: names[step], beat, beats };
+    const sound = step === null ? null : step < 0 ? lowerPitches[-step - 1] : pitches[step];
+    const name = step === null ? '쉼' : step < 0 ? lowerNames[-step - 1] : names[step];
+    const note = { step, sound, name, beat, beats };
     beat += beats;
     return note;
   });
@@ -46,12 +117,33 @@ export function phrase(lesson) {
 
 export function demonstration(notes, bpm) {
   const seconds = 60 / bpm;
-  const events = notes.map(({ sound, beat, beats }) => ({
+  const events = notes.filter(note => note.sound).map(({ sound, beat, beats }) => ({
     instrument: 'grand', sound, start: beat * seconds, duration: beats * seconds,
   }));
-  const last = events.at(-1);
+  const last = notes.at(-1);
   return {
-    duration: last.start + last.duration,
+    duration: (last.beat + last.beats) * seconds,
     tracks: [{ track: { volume: 100, pan: 0 }, offset: 0, events }],
   };
+}
+
+// A selected pair of measures keeps its original page number but starts playback at zero.
+export function scorePages(notes) {
+  const pages = [];
+  for (const note of notes) {
+    const page = Math.floor(note.beat / 8);
+    (pages[page] ??= []).push(note);
+  }
+  return pages;
+}
+
+export function practiceRange(pages, page) {
+  const selected = page < 0 ? pages.flat() : pages[page];
+  let count = 0;
+  return selected.map(note => ({
+    ...note,
+    page: Math.floor(note.beat / 8),
+    beat: note.beat - selected[0].beat,
+    count: note.sound ? ++count : count,
+  }));
 }
