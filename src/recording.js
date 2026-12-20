@@ -2,6 +2,7 @@ import { bassPitch, playRecording, renderRecording } from './instruments.js';
 import { setupRepeatEditor } from './repeat-editor.js';
 import { setupTempo } from './tempo.js';
 import { trackTiming, validQuantize } from './quantize.js';
+import { sliceArrangement } from './playback-range.js';
 import { setupPianoRoll } from './piano-roll.js';
 import { setupSongs } from './song-manager.js';
 import { settings } from './resonance.js';
@@ -52,6 +53,10 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument, rel
   const playButton = document.querySelector('[data-play]');
   const voiceSelect = document.querySelector('#playback-voice');
   const loopInput = document.querySelector('#playback-loop');
+  const rangeEnabled = document.querySelector('#range-enabled');
+  const rangeFields = document.querySelector('#range-fields');
+  const rangeStart = document.querySelector('#range-start');
+  const rangeEnd = document.querySelector('#range-end');
   const trackEditor = document.querySelector('.track-editor');
   const trackList = document.querySelector('.track-list');
   const trackTemplate = document.querySelector('#track-row');
@@ -73,12 +78,14 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument, rel
   let playback;
   let playbackClock;
   let playbackDuration = 0;
+  let playbackOffset = 0;
+  let selection;
   let timelineDuration = 4;
   let playheadFrame;
   const songs = setupSongs({
     getSounds, restore: restoreSong,
-    renderAudio() {
-      const project = arrangement();
+    renderAudio(range) {
+      const project = range ? sliceArrangement(arrangement(), range.start, range.end) : arrangement();
       project.tracks = project.tracks.filter(({ track }) => track.volume > 0);
       if (!project.tracks.length) return null;
       const { rate } = tempo.session(false);
@@ -103,6 +110,9 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument, rel
     restoreResonance(song.resonance);
     voiceSelect.value = song.voice;
     loopInput.checked = song.loop;
+    rangeEnabled.checked = false;
+    rangeStart.value = '0';
+    rangeEnd.value = '';
     selectedTrack = undefined;
     tracks = song.tracks;
     nextId = tracks.reduce((latest, track) => Math.max(latest, track.id), 0) + 1;
@@ -122,15 +132,46 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument, rel
     };
   }
 
+  function updateRange(project, busy) {
+    if (!project.duration) rangeEnabled.checked = false;
+    rangeEnabled.disabled = busy || !project.duration;
+    rangeFields.hidden = !rangeEnabled.checked;
+    rangeStart.disabled = rangeEnd.disabled = busy;
+    selection = undefined;
+    let error = '';
+    if (rangeEnabled.checked) {
+      const start = rangeStart.valueAsNumber;
+      const useSongEnd = rangeEnd.value === '' && !rangeEnd.validity.badInput;
+      const end = useSongEnd ? project.duration : rangeEnd.valueAsNumber;
+      if (!(start >= 0 && end - start >= 0.05 - 1e-9 && end <= project.duration + 1e-9)) {
+        error = '곡 안에서 0.05초 이상 선택하세요. 끝을 비우면 곡 끝까지 선택됩니다.';
+      } else if (!sliceArrangement(project, start, end).tracks.length) {
+        error = '선택 구간에 재생할 음이 없습니다. 구간과 음소거를 확인하세요.';
+      } else {
+        selection = { start, end };
+        trackEditor.style.setProperty('--range-start', start / timelineDuration * 100 + '%');
+        trackEditor.style.setProperty('--range-end', end / timelineDuration * 100 + '%');
+      }
+    }
+    trackEditor.classList.toggle('has-range', Boolean(selection && !draft));
+    songs.setRange(selection, rangeEnabled.checked);
+    return error;
+  }
+
+  for (const control of [rangeEnabled, rangeStart, rangeEnd]) {
+    control.addEventListener('input', render);
+  }
+
   function render() {
     const project = arrangement();
     const busy = Boolean(draft || playback);
+    const rangeError = updateRange(project, busy);
     tempo.setBusy(busy);
     songs.setBusy(busy);
     addButton.disabled = busy;
     repeatEditor.setBusy(busy);
     playButton.textContent = playback && !draft ? '재생 정지' : '재생';
-    playButton.disabled = Boolean(draft) || !project.tracks.length;
+    playButton.disabled = Boolean(draft) || (!playback && (!project.tracks.length || Boolean(rangeError)));
     loopInput.disabled = busy || !project.tracks.length;
     voiceSelect.disabled = loopInput.disabled || !project.tracks.some(({ events }) => events.some(({ instrument }) => instrument !== 'drums'));
     trackEditor.hidden = !tracks.length;
@@ -168,7 +209,7 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument, rel
       status.textContent = loopInput.checked ? '반복 재생 중' : '재생 중';
     } else {
       const summary = tracks.length ? `${tracks.length}개 트랙 · ${project.duration.toFixed(1)}초` : '하단에서 악기를 고르고 트랙을 추가하세요.';
-      status.textContent = summary;
+      status.textContent = rangeError || (selection ? summary + ' · 선택 ' + (selection.end - selection.start).toFixed(2) + '초' : summary);
     }
     cancelAnimationFrame(playheadFrame);
     updatePlayhead();
@@ -242,6 +283,7 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument, rel
     let position = Math.max(0, elapsed);
     if (draft && position > timelineDuration) renderNotes(position);
     if (!draft && loopInput.checked && playbackDuration) position %= playbackDuration;
+    if (!draft) position = playbackOffset + Math.min(position, playbackDuration);
     trackEditor.style.setProperty('--playhead', `${Math.min(position / timelineDuration * 100, 100)}%`);
     playheadFrame = requestAnimationFrame(updatePlayhead);
   }
@@ -470,7 +512,8 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument, rel
       playback.stop();
       finishPlayback();
     } else {
-      const project = arrangement();
+      const project = selection ? sliceArrangement(arrangement(), selection.start, selection.end) : arrangement();
+      playbackOffset = selection?.start ?? 0;
       const timing = tempo.session(false, loopInput.checked ? Infinity : project.duration);
       playbackDuration = project.duration;
       playback = playRecording(project, {

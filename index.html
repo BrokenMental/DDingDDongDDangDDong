@@ -36,6 +36,11 @@
               <option value="bass-guitar">베이스 기타</option>
             </select>
             <label class="loop-option"><input type="checkbox" id="playback-loop" disabled /> 반복</label>
+            <label class="loop-option"><input type="checkbox" id="range-enabled" disabled /> 구간 지정</label>
+            <div id="range-fields" hidden>
+              <label>시작(초) <input id="range-start" type="number" min="0" step="any" value="0" required /></label>
+              <label>끝(초) <input id="range-end" type="number" min="0" step="any" placeholder="곡 끝" /></label>
+            </div>
           </div>
           <div class="tempo" role="group" aria-label="박자 설정">
             <label>BPM <input id="bpm" type="number" min="40" max="240" value="120" /></label>
@@ -202,6 +207,7 @@
       <p>감상용 WAV에는 메트로놈 없이 곡을 한 번 담습니다. 다른 기기에서 편집하려면 프로젝트 JSON을 옮기세요.</p>
       <div>
         <button type="button" id="song-wav">WAV 내보내기</button>
+        <button type="button" id="song-range" hidden>구간 WAV 내보내기</button>
         <button type="button" id="song-export">JSON 내보내기</button>
         <button type="button" id="song-import">JSON 불러오기</button>
         <input type="file" id="song-file" accept=".json,application/json" hidden />

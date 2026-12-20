@@ -308,6 +308,7 @@ export function playRecording(recording, { loop, voice, onStart, rate, lead }, o
   const preferences = structuredClone(settings);
   const mixes = new Map();
   let transport;
+  let previousBpm;
   let cancelled = false;
 
   function stop() {
@@ -317,6 +318,7 @@ export function playRecording(recording, { loop, voice, onStart, rate, lead }, o
       transport.stop(transport.context.immediate());
       for (const eventId of scheduled) transport.clear(eventId);
       transport.loop = false;
+      if (previousBpm !== undefined) transport.bpm.value = previousBpm;
     }
     for (const mix of mixes.values()) mix.stop();
     mixes.clear();
@@ -334,7 +336,15 @@ export function playRecording(recording, { loop, voice, onStart, rate, lead }, o
     if (recording.tracks.length) {
       transport = context.transport;
       transport.loop = loop;
-      if (loop) transport.setLoopPoints(0, recording.duration / rate);
+      if (loop) {
+        // Tone checks loop boundaries on whole ticks. Fit the internal clock
+        // to the interval so fractional ticks don't accumulate on every pass.
+        const seconds = Math.max(recording.duration / rate, 1 / (transport.PPQ * 2));
+        previousBpm = transport.bpm.value;
+        const ticks = Math.max(1, Math.round(seconds * transport.PPQ * previousBpm / 60));
+        transport.bpm.value = ticks * 60 / (transport.PPQ * seconds);
+        transport.setLoopPoints(0, ticks + 'i');
+      }
     }
 
     for (const { track, notes, used } of plan.tracks) {

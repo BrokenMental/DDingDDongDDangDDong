@@ -19,6 +19,7 @@ export function setupSongs({ getSounds, snapshot, restore, prepare, renderAudio 
   try { storage = window.localStorage; } catch { /* A blocked library still allows export. */ }
   const library = openLibrary(storage, initial, validate);
   let loading = false;
+  let selection;
 
   function display() {
     list.replaceChildren(...library.songs.map((song, index) => new Option(song.title, index)));
@@ -114,18 +115,20 @@ export function setupSongs({ getSounds, snapshot, restore, prepare, renderAudio 
     loading = busy;
     for (const button of dialog.querySelectorAll('button, input')) button.disabled = busy;
   }
-  field('wav').onclick = async () => {
+  field('wav').onclick = () => exportWav();
+  field('range').onclick = () => exportWav(selection);
+  async function exportWav(range) {
     if (loading) return;
     setLoading(true);
     message.textContent = '스테레오 WAV를 만드는 중입니다…';
     try {
-      const audio = await renderAudio();
+      const audio = await renderAudio(range);
       if (!audio) {
         message.textContent = '소리가 나는 트랙이 없습니다. 녹음과 음소거, 음량을 확인하세요.';
         return;
       }
       const wav = encodeWav(audio);
-      download(wav, '.wav');
+      download(wav, range ? '-구간.wav' : '.wav');
       message.textContent = 'WAV 다운로드를 요청했습니다. ' + audio.duration.toFixed(2) + '초 · 44.1 kHz · 16비트 스테레오';
     } catch (error) {
       if (error instanceof WavDurationError) {
@@ -137,7 +140,7 @@ export function setupSongs({ getSounds, snapshot, restore, prepare, renderAudio 
     } finally {
       setLoading(false);
     }
-  };
+  }
   field('export').onclick = () => {
     const song = { ...snapshot(), title: library.current.title };
     download(new Blob([projectFile(song)], { type: 'application/json' }), '.dding.json');
@@ -166,6 +169,12 @@ export function setupSongs({ getSounds, snapshot, restore, prepare, renderAudio 
   if (library.blocked) warn('곡 목록을 읽을 수 없어 자동 저장이 중지됐습니다. 기존 저장 데이터는 유지됩니다.');
   return {
     initial: structuredClone(library.current),
+    setRange(range, enabled) {
+      selection = range;
+      field('wav').textContent = enabled ? '전체 WAV 내보내기' : 'WAV 내보내기';
+      field('range').hidden = !range;
+      if (range) field('range').textContent = '구간 WAV 내보내기 (' + range.start.toFixed(2) + '–' + range.end.toFixed(2) + '초)';
+    },
     save(tracks) { return commit(updatedSongs(tracks), library.active); },
     setBusy(busy) { list.disabled = manage.disabled = busy; },
   };
