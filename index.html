@@ -148,6 +148,15 @@
               <button type="button" data-track-repeat hidden>반복 편집</button>
               <button type="button" data-track-delete>삭제</button>
             </div>
+            <div class="track-mix">
+              <label>음량 <output></output>
+                <input type="range" data-track-volume min="0" max="150" />
+              </label>
+              <label>좌우 <output></output>
+                <input type="range" data-track-pan min="-100" max="100" />
+              </label>
+              <button type="button" data-track-reset>초기화</button>
+            </div>
           </div>
           <div class="track-notes" role="img"><div class="track-clips"></div></div>
         </li>

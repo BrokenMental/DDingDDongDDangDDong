@@ -27,7 +27,11 @@ function readTracks() {
     if (Array.isArray(tracks)) {
       return tracks.filter((track) => track && Number.isSafeInteger(track.id) && typeof track.name === 'string' &&
         validTime(track.offset) && validTime(track.duration) && Array.isArray(track.events) &&
-        track.events.every(validEvent));
+        track.events.every(validEvent)).map(track => ({
+          ...track,
+          volume: Number.isInteger(track.volume) && track.volume >= 0 && track.volume <= 150 ? track.volume : 100,
+          pan: Number.isInteger(track.pan) && Math.abs(track.pan) <= 100 ? track.pan : 0,
+        }));
     }
   } catch (error) {
     console.warn('Could not read saved tracks', error);
@@ -53,7 +57,7 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument }) {
   let nextId = tracks.reduce((latest, track) => Math.max(latest, track.id), 0) + 1;
   let selectedTrack;
   let draft;
-  let stopPlayback;
+  let playback;
   let playbackClock;
   let playbackDuration = 0;
   let timelineDuration = 4;
@@ -70,15 +74,14 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument }) {
 
   function render() {
     const project = arrangement();
-    const busy = Boolean(draft || stopPlayback);
+    const busy = Boolean(draft || playback);
     addButton.disabled = busy;
     repeatEditor.setBusy(busy);
-    playButton.textContent = stopPlayback && !draft ? '재생 정지' : '재생';
+    playButton.textContent = playback && !draft ? '재생 정지' : '재생';
     playButton.disabled = Boolean(draft) || !project.tracks.length;
     loopInput.disabled = busy || !project.tracks.length;
     voiceSelect.disabled = loopInput.disabled || !project.tracks.some(({ events }) => events.some(({ instrument }) => instrument !== 'drums'));
     trackEditor.hidden = !tracks.length;
-    trackEditor.disabled = Boolean(stopPlayback && !draft);
     for (const [track, row] of rows) {
       const selected = track === selectedTrack;
       const recording = track === draft?.track;
@@ -91,14 +94,14 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument }) {
       record.setAttribute('aria-label', `${track.name} ${recordLabel}`);
       row.querySelector('[data-track-repeat]').hidden = !track.repeat;
       for (const control of row.querySelectorAll('button, input')) {
-        control.disabled = busy && !(recording && control === record);
+        control.disabled = control.closest('.track-mix') ? recording : busy && !(recording && control === record);
       }
     }
 
     if (draft) {
       if (!draft.elapsed) status.textContent = '반주 준비 중';
-      else status.textContent = `${draft.track.name} · ${stopPlayback ? '반주와 함께 녹음 중' : '녹음 중'}`;
-    } else if (stopPlayback) {
+      else status.textContent = `${draft.track.name} · ${playback ? '반주와 함께 녹음 중' : '녹음 중'}`;
+    } else if (playback) {
       status.textContent = loopInput.checked ? '반복 재생 중' : '재생 중';
     } else {
       const summary = tracks.length ? `${tracks.length}개 트랙 · ${project.duration.toFixed(1)}초` : '하단에서 악기를 고르고 트랙을 추가하세요.';
@@ -108,7 +111,7 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument }) {
     updatePlayhead();
   }
 
-  function save() {
+  function save(refreshNotes = true) {
     try {
       localStorage.setItem(storageKey, JSON.stringify(tracks));
       saveFailed = false;
@@ -116,7 +119,7 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument }) {
       console.warn('Could not save tracks', error);
       saveFailed = true;
     }
-    renderNotes();
+    if (refreshNotes) renderNotes();
     render();
   }
 
@@ -185,10 +188,44 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument }) {
     const select = row.querySelector('[data-track-select]');
     const record = row.querySelector('[data-track-record]');
     const repeat = row.querySelector('[data-track-repeat]');
+    const volume = row.querySelector('[data-track-volume]');
+    const pan = row.querySelector('[data-track-pan]');
+    const reset = row.querySelector('[data-track-reset]');
     rows.set(track, row);
+
+    function showMix() {
+      const position = track.pan === 0 ? '중앙' : (track.pan < 0 ? '왼쪽 ' : '오른쪽 ') + Math.abs(track.pan);
+      for (const [slider, value, text] of [[volume, track.volume, track.volume + '%'], [pan, track.pan, position]]) {
+        slider.value = value;
+        slider.previousElementSibling.value = text;
+        slider.setAttribute('aria-valuetext', text);
+      }
+    }
+
+    function updateMix() {
+      track.volume = volume.valueAsNumber;
+      track.pan = pan.valueAsNumber;
+      showMix();
+      playback?.updateTrack(track);
+    }
+
+    showMix();
+    for (const slider of [volume, pan]) {
+      slider.addEventListener('input', updateMix);
+      slider.addEventListener('change', () => save(false));
+    }
+    reset.addEventListener('click', () => {
+      volume.value = 100;
+      pan.value = 0;
+      updateMix();
+      save(false);
+    });
 
     function updateLabels() {
       row.setAttribute('aria-label', track.name);
+      volume.setAttribute('aria-label', track.name + ' 음량');
+      pan.setAttribute('aria-label', track.name + ' 좌우 위치');
+      reset.setAttribute('aria-label', track.name + ' 음량과 좌우 위치 초기화');
       remove.setAttribute('aria-label', `${track.name} 삭제`);
       select.setAttribute('aria-label', `${track.name} 선택`);
       repeat.setAttribute('aria-label', `${track.name} 반복 편집`);
@@ -231,7 +268,7 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument }) {
   }
 
   function finishPlayback() {
-    stopPlayback = undefined;
+    playback = undefined;
     playbackClock = undefined;
     render();
   }
@@ -249,8 +286,8 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument }) {
   }
 
   function finishRecording() {
-    stopPlayback?.();
-    stopPlayback = undefined;
+    playback?.stop();
+    playback = undefined;
     playbackClock = undefined;
     const { track, events, elapsed } = draft;
     const end = elapsed?.() ?? 0;
@@ -275,7 +312,7 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument }) {
 
   function appendTrack({ name, instrument = getInstrument(), events = [], duration = 0, repeat } = {}) {
     const id = nextId++;
-    const track = { id, name: name ?? `트랙 ${id}`, instrument, offset: 0, muted: false, events, duration, repeat };
+    const track = { id, name: name ?? `트랙 ${id}`, instrument, offset: 0, muted: false, volume: 100, pan: 0, events, duration, repeat };
     tracks.push(track);
     addRow(track);
     return track;
@@ -304,14 +341,14 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument }) {
       if (draft.track === track) finishRecording();
       return;
     }
-    if (stopPlayback) return;
+    if (playback) return;
 
     repeatEditor.closeFor(track);
     if (track !== selectedTrack) chooseTrack(track);
     draft = { track, events: [] };
     const backing = arrangement(track);
     if (backing.tracks.length) {
-      stopPlayback = playRecording(backing, {
+      playback = playRecording(backing, {
         loop: false,
         voice: voiceSelect.value,
         onStart(elapsed) {
@@ -327,13 +364,13 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument }) {
   }
 
   playButton.addEventListener('click', () => {
-    if (stopPlayback) {
-      stopPlayback();
+    if (playback) {
+      playback.stop();
       finishPlayback();
     } else {
       const project = arrangement();
       playbackDuration = project.duration;
-      stopPlayback = playRecording(project, {
+      playback = playRecording(project, {
         loop: loopInput.checked,
         voice: voiceSelect.value,
         onStart(elapsed) {

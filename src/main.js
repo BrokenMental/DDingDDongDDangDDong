@@ -306,6 +306,7 @@ window.addEventListener('keydown', (event) => {
 
   const guitar = guitars.get(instrument);
   if (guitar) {
+    if (target instanceof HTMLInputElement && target.type === 'range' && event.code.startsWith('Arrow')) return;
     if (guitar.handles(event.code)) {
       event.preventDefault();
       if (!event.repeat) guitar.keyDown(event.code);

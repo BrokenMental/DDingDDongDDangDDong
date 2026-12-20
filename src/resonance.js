@@ -1,4 +1,4 @@
-import { Gain } from 'tone';
+import { Gain, Panner } from 'tone';
 
 const defaults = {
   grand: [1.8, 35, 'hall'],
@@ -98,8 +98,10 @@ function impulse(context, room) {
 }
 
 // One dry path per instrument and one shared convolver per space in this mix.
-export function createMix(context, master, preferences) {
-  const output = new Gain().connect(master);
+export function createMix(context, master, preferences, track, used) {
+  // Keep stereo samples intact and pan the entire track, including its reverb.
+  const panner = track ? new Panner({ pan: track.pan / 100, channelCount: 2 }).connect(master) : null;
+  const output = new Gain(track ? track.volume / 100 : 1).connect(panner ?? master);
   const buses = new Map();
   const reverbs = new Map();
 
@@ -125,7 +127,14 @@ export function createMix(context, master, preferences) {
 
   return {
     update,
+    updateTrack() {
+      const now = context.immediate();
+      output.gain.rampTo(track.volume / 100, 0.015, now);
+      panner.pan.rampTo(track.pan / 100, 0.015, now);
+    },
     input(name) {
+      // Playback creates voices eagerly. Skip effect buses for unused voices.
+      if (used && !used.has(name)) return output;
       if (!buses.has(name)) {
         buses.set(name, { input: new Gain().connect(output), sends: new Map() });
         update(name);
@@ -141,6 +150,7 @@ export function createMix(context, master, preferences) {
         }
         for (const reverb of reverbs.values()) reverb.disconnect();
         output.dispose();
+        panner?.dispose();
       }, 0.02);
     },
   };

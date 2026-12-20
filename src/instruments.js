@@ -41,9 +41,9 @@ function createMasterOutput() {
   }, 2049).toDestination();
 }
 
-function startMix(context, preferences) {
+function startMix(context, preferences, track, used) {
   masterOutput ??= createMasterOutput();
-  return createMix(context, masterOutput, preferences);
+  return createMix(context, masterOutput, preferences, track, used);
 }
 
 function live(context) {
@@ -207,7 +207,7 @@ export function playRecording(recording, { loop, voice, onStart }, onEnd, onErro
   const scheduled = [];
   const trackInstruments = [];
   const preferences = structuredClone(settings);
-  let mix;
+  const mixes = new Map();
   let transport;
   let cancelled = false;
 
@@ -219,7 +219,8 @@ export function playRecording(recording, { loop, voice, onStart }, onEnd, onErro
       for (const eventId of scheduled) transport.clear(eventId);
       transport.loop = false;
     }
-    mix?.stop();
+    for (const mix of mixes.values()) mix.stop();
+    mixes.clear();
     for (const instruments of trackInstruments) instruments.stop();
   }
 
@@ -240,13 +241,16 @@ export function playRecording(recording, { loop, voice, onStart }, onEnd, onErro
     transport.loop = loop;
     if (loop) transport.setLoopPoints(0, recording.duration);
 
-    mix = startMix(context, preferences);
+    const playbackVoice = instrument => instrument === 'drums' ? 'drums' : voice || instrument;
     let tail = 0.4;
     for (const track of recording.tracks) {
+      const used = new Set(track.events.map(event => playbackVoice(event.instrument)));
+      const mix = startMix(context, preferences, track, used);
+      mixes.set(track, mix);
       const instruments = createInstruments(context, mix, preferences);
       trackInstruments.push(instruments);
       for (const { instrument, sound, start, duration } of track.events) {
-        const selected = instrument === 'drums' ? 'drums' : voice || instrument;
+        const selected = playbackVoice(instrument);
         tail = Math.max(tail, tailSeconds(preferences[selected]) + (selected === 'drums' ? 0.4 : 0));
         const octaveShift = isGuitar(instrument) || isGuitar(selected) ? 0 : (instrument === 'bass' ? 2 : 0) - (selected === 'bass' ? 2 : 0);
         const note = octaveShift ? shiftOctave(sound, octaveShift) : sound;
@@ -287,5 +291,10 @@ export function playRecording(recording, { loop, voice, onStart }, onEnd, onErro
   }
 
   begin().catch(fail);
-  return stop;
+  return {
+    stop,
+    updateTrack(track) {
+      mixes.get(track)?.updateTrack();
+    },
+  };
 }

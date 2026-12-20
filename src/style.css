@@ -562,8 +562,29 @@ p {
   width: 4.5rem;
 }
 
-.track-editor:disabled {
-  opacity: 0.9;
+.track-mix {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  text-align: left;
+}
+
+.track-mix output {
+  float: right;
+  color: #bcec9e;
+  font-variant-numeric: tabular-nums;
+}
+
+.track-controls .track-mix input[type="range"] {
+  width: 100%;
+  min-height: 1.6rem;
+  display: block;
+  margin: 0;
+  padding: 0;
+  accent-color: #bcec9e;
+  cursor: pointer;
 }
 
 .recording button:not(:disabled),
