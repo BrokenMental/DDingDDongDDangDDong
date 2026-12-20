@@ -58,6 +58,22 @@
       </section>
       <section class="performance" aria-label="악기 연주">
         <p id="play-help">화면에서 누르거나 표시된 컴퓨터 키로 연주하세요.</p>
+        <div class="resonance" role="group" aria-label="악기별 울림">
+          <label>여운 <output for="release"></output>
+            <input id="release" type="range" min="0.05" max="3" step="0.01" />
+          </label>
+          <label>공간감 <output for="ambience"></output>
+            <input id="ambience" type="range" min="0" max="100" />
+          </label>
+          <select id="room" aria-label="울림 공간">
+            <option value="room">작은 방</option>
+            <option value="hall">공연장</option>
+            <option value="cathedral">대성당</option>
+          </select>
+          <button id="pedal" type="button" aria-pressed="false" aria-keyshortcuts="Space">서스테인 · Space</button>
+          <button id="reset-sound" type="button">울림 초기화</button>
+        </div>
+        <div role="status" id="sound-warning"></div>
         <div data-surface="keyboard">
           <p class="keyboard-scroll-help" id="keyboard-scroll-help">건반을 좌우로 밀어 전체 음역을 연주하세요.</p>
           <div class="keyboard-viewport">

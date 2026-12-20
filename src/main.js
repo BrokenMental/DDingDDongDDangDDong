@@ -1,6 +1,7 @@
-import { bassPitch, isGuitar, isSampledInstrument, playSound, prepareSampledInstrument } from './instruments.js';
+import { bassPitch, isGuitar, isSampledInstrument, playSound, prepareSampledInstrument, updateResonance } from './instruments.js';
 import { setupRecording } from './recording.js';
 import { createGuitarControls, guitarSounds } from './guitar-controls.js';
+import { defaultSettings, saveSettings, settings } from './resonance.js';
 
 const keyboard = document.querySelector('.keyboard');
 const pads = document.querySelector('.pads');
@@ -68,6 +69,62 @@ const preparedInstruments = new Set();
 let instrument = 'grand';
 const recorder = setupRecording({ getInstrument: () => instrument, getSounds, selectInstrument });
 
+const release = document.querySelector('#release');
+const ambience = document.querySelector('#ambience');
+const room = document.querySelector('#room');
+const pedal = document.querySelector('#pedal');
+const sustained = new Map();
+let spaceDown = false;
+let latched = false;
+
+function renderResonance() {
+  const current = settings[instrument];
+  release.parentElement.hidden = instrument === 'drums';
+  pedal.hidden = isGuitar(instrument) || instrument === 'drums';
+  release.value = current.release;
+  ambience.value = current.amount;
+  room.value = current.room;
+  for (const [slider, value] of [[release, current.release.toFixed(2) + '초'], [ambience, current.amount + '%']]) {
+    slider.previousElementSibling.value = value;
+    slider.setAttribute('aria-valuetext', value);
+  }
+}
+
+function changeSettings(current) {
+  settings[instrument] = current;
+  updateResonance(instrument);
+  renderResonance();
+  document.querySelector('#sound-warning').textContent = saveSettings() ? '' : '이 창에서만 울림 설정을 유지합니다.';
+}
+
+for (const control of [release, ambience, room]) {
+  control.addEventListener('input', () => changeSettings({
+    release: instrument === 'drums' ? 0 : release.valueAsNumber,
+    amount: ambience.valueAsNumber,
+    room: room.value,
+  }));
+}
+document.querySelector('#reset-sound').addEventListener('click', () => changeSettings(defaultSettings(instrument)));
+renderResonance();
+
+function finishNote(active) {
+  recorder.noteOff(active);
+  active.releaseSound();
+  sustained.delete(active.sound);
+}
+
+function updatePedal() {
+  pedal.setAttribute('aria-pressed', String(spaceDown || latched));
+  if (!spaceDown && !latched) {
+    for (const active of sustained.values()) finishNote(active);
+  }
+}
+
+pedal.addEventListener('click', () => {
+  latched = !latched;
+  updatePedal();
+});
+
 function reportAudioError(error) {
   console.error(error);
   audioError.textContent = '소리를 시작하지 못했습니다. 건반이나 패드를 다시 눌러 보세요.';
@@ -99,6 +156,7 @@ function pressNote(input, note) {
     audioError.textContent = '';
     let active = heldSounds.get(note.sound);
     if (!active) {
+      if (sustained.has(note.sound)) finishNote(sustained.get(note.sound));
       active = { sound: note.sound, controls: new Set() };
       heldSounds.set(note.sound, active);
       recorder.noteOn(active, instrument);
@@ -119,14 +177,16 @@ function releaseNote(input) {
     const active = heldSounds.get(note.sound);
     active.controls.delete(note);
     if (active.controls.size === 0) {
-      recorder.noteOff(active);
-      active.releaseSound();
+      if (spaceDown || latched) sustained.set(note.sound, active);
+      else finishNote(active);
       heldSounds.delete(note.sound);
     }
   }
 }
 
 function releaseAllNotes() {
+  latched = spaceDown = false;
+  updatePedal();
   guitars.get(instrument)?.cancel();
   for (const input of heldInputs.keys()) releaseNote(input);
 }
@@ -186,6 +246,7 @@ function selectInstrument(selected) {
 
   releaseAllNotes();
   instrument = selected;
+  renderResonance();
   audioError.textContent = '';
   prepareSelectedInstrument();
   const guitar = isGuitar(instrument);
@@ -204,13 +265,30 @@ for (const button of instrumentButtons) {
   button.addEventListener('click', () => selectInstrument(button.dataset.instrument));
 }
 
+// Return pointer users to playing mode while preserving keyboard button activation.
+document.addEventListener('click', (event) => {
+  const button = event.target.closest('button');
+  if (event.detail && button === document.activeElement) button.blur();
+});
+room.addEventListener('change', () => room.blur());
+
 window.addEventListener('keydown', (event) => {
   if (event.defaultPrevented || event.isComposing || event.key === 'Process' ||
       event.ctrlKey || event.altKey || event.metaKey) return;
 
   const target = event.composedPath()[0];
   if (target instanceof Element &&
-      (target.isContentEditable || target.closest('input, textarea, select, [role="textbox"]'))) return;
+      (target.isContentEditable || target.closest('input:not([type="range"]), textarea, select, [role="textbox"]'))) return;
+
+  if (event.code === 'Space' && !pedal.hidden) {
+    if (target instanceof Element && target.closest('button')) return;
+    event.preventDefault();
+    if (!event.repeat) {
+      spaceDown = true;
+      updatePedal();
+    }
+    return;
+  }
 
   const guitar = guitars.get(instrument);
   if (guitar) {
@@ -229,6 +307,10 @@ window.addEventListener('keydown', (event) => {
 });
 
 window.addEventListener('keyup', (event) => {
+  if (event.code === 'Space' && spaceDown) {
+    spaceDown = false;
+    updatePedal();
+  }
   guitars.get(instrument)?.keyUp(event.code);
   releaseNote(event.code);
 });
