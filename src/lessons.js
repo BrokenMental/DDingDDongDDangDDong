@@ -52,6 +52,16 @@ const jacques = [
 ];
 const haydnOpening = [...quarters(0, 0, 2, 2, 4, 4), [2, 2]];
 
+const eighths = (...steps) => steps.map(n => [n, 0.5]);
+const triplet = (...steps) => steps.map((n, index) => [n, 1 / 3, null, null, { triplet: index + 1 }]);
+const elise = [[2, 0.5], [1, 0.5, null, '♯'], ...eighths(2, 1, 2, -1)];
+
+export function meterInfo(meter = '4/4') {
+  const pulse = meter === '6/8' ? 1.5 : 1;
+  const bar = meter === '4/4' ? 4 : 3;
+  return { bar, pulse, clicks: bar / pulse, pageLength: bar * 2 };
+}
+
 export const lessons = [
   {
     title: '가운데 도부터',
@@ -192,16 +202,64 @@ export const lessons = [
       [7, 1], [7, 1], [3, 1, null, '♯'], [3, 1], ...halves(4, -3)],
     bass: [[-7, 4], ...halves(-7, -5), [-4, 4], [-6, 4], [-7, 4], ...halves(-7, -5), ...halves(-7, -6), [-3, 2], [-6, 2]],
   },
+  {
+    title: '세 박으로 걷기',
+    meter: '3/4',
+    tip: '첫 박을 강조하며 하나 둘 셋을 세세요. 점2분음표는 세 박을 모두 채웁니다.',
+    notes: [...quarters(0, 2, 4, 5, 4, 2), ...quarters(3, 2, 1), [0, 3]],
+  },
+  {
+    title: '여섯 음을 두 묶음으로',
+    meter: '6/8',
+    tip: '점4분음표가 한 큰박입니다. 한 번의 클릭에 8분음표 세 개를 하나 둘 셋, 둘 둘 셋으로 연주하세요.',
+    notes: [...eighths(0, 2, 4, 5, 4, 2), [3, 1.5], [1, 1.5], ...eighths(4, 3, 2, 1, 2, 1), [0, 3]],
+  },
+  {
+    title: '붙임줄과 이음줄',
+    tip: '서로 다른 음을 잇는 이음줄은 부드럽게 이어 칩니다. 마디선을 건너 같은 음을 잇는 붙임줄은 다시 누르지 마세요.',
+    notes: [[0, 1, null, null, { slur: 2 }], [1, 1, null, null, { legato: true }], [2, 1], [4, 2, null, null, { tie: 1 }],
+      ...quarters(3, 1, 0)],
+  },
+  {
+    title: '셋잇단음표',
+    tip: '숫자 3 아래의 세 음을 한 박 안에 고르게 나누세요. 먼저 60 BPM으로 들어 보세요.',
+    notes: [...triplet(0, 1, 2), [4, 1], ...triplet(3, 2, 1), [0, 1],
+      ...triplet(2, 3, 4), [5, 1], [4, 2]],
+  },
+  {
+    title: '페달과 강약',
+    expression: true,
+    tip: 'p는 여리게, f는 세게 칩니다. 강약 버튼으로 바꾸고 Ped.에서 Space를 누른 뒤 ✱에서 놓으세요. 다음 마디는 페달 없이 연주합니다.',
+    notes: [...quarters(0, 2, 4, 7, 5, 3, 1, 0)],
+  },
+  {
+    title: '페촐트 · 미뉴에트',
+    meter: '3/4', grandStaff: true,
+    tip: 'G장조 미뉴에트의 첫 구절을 다장조로 옮겼어요. 왼손을 길게 누르고 오른손은 8분음표로 움직입니다.',
+    notes: [[4, 1], ...eighths(0, 1, 2, 3), ...quarters(4, 0, 0), [5, 1], ...eighths(3, 4, 5, 6),
+      ...quarters(7, 0, 0), [3, 1], ...eighths(4, 3, 2, 1), [2, 1], ...eighths(3, 2, 1, 0),
+      [1, 1], ...eighths(2, 1, 0, -1), [0, 3]],
+    bass: [-7, -7, -4, -7, -4, -7, -3, -7].map(step => [step, 3]),
+  },
+  {
+    title: '베토벤 · 엘리제를 위하여',
+    meter: '6/8', grandStaff: true, recital: true,
+    tip: '도입부를 6/8박자 네 마디로 단순화했어요. 오른손 선율에 왼손 반주를 더해 힌트 없이 연주하세요.',
+    notes: [...elise, ...eighths(1, 0), [-2, 1], ...eighths(0, 2),
+      ...elise, ...eighths(1, 0), [-2, 2]],
+    bass: [[-5, 3], [-7, 3], [-5, 3], [-7, 3]],
+  },
 ];
 
 export function phrase(lesson) {
+  const { bar, pulse, pageLength } = meterInfo(lesson.meter);
   // Merge attacks, keeping each hand's sustain independent of the next attack.
   const attacks = new Map();
   function addVoice(sequence, bass) {
     let beat = 0;
     const accidental = new Map();
-    for (const [step, beats, harmony, mark] of sequence) {
-      if (beat % 4 === 0) accidental.clear();
+    for (const [step, beats, harmony, mark, notation] of sequence) {
+      if (beat % bar === 0) accidental.clear();
       if (mark) accidental.set(step, mark);
       const attack = attacks.get(beat) ?? { beat, tones: [] };
       function addTone(value, lower, symbol) {
@@ -210,14 +268,16 @@ export function phrase(lesson) {
         const alteration = accidental.get(value) ?? (signature ? lesson.signature : '');
         const natural = value < 0 ? lowerPitches[-value - 1] : pitches[value];
         const name = value < 0 ? lowerNames[-value - 1] : names[value];
-        const sound = alteration === '♯' ? 'F#' + natural[1] : alteration === '♭' ? 'A#' + natural[1] : natural;
+        const sound = alteration === '♯' ? natural[0] + '#' + natural[1] :
+          alteration === '♭' ? 'ABCDEFG'['BCDEFGA'.indexOf(natural[0])] + '#' + natural[1] : natural;
         attack.tones.push({ step: value, sound, name: name + (alteration === '♮' ? '' : alteration),
-          beats, bass: lower, mark: symbol });
+          beats, bass: lower, mark: symbol, ...notation,
+          ...(lesson.expression ? { dynamic: beat < bar ? 'p' : 'f', pedal: beat < bar } : {}) });
       }
       if (step !== null) addTone(step, bass, mark);
       if (harmony != null) addTone(harmony, Boolean(lesson.grandStaff));
       attacks.set(beat, attack);
-      beat += beats;
+      beat = Math.round((beat + beats) * 12) / 12;
     }
     return beat;
   }
@@ -226,14 +286,15 @@ export function phrase(lesson) {
   const sequence = Array.from(attacks.values()).sort((a, b) => a.beat - b.beat);
   return sequence.map(({ tones, beat }, i) => ({
     ...(tones[0] ?? { step: null, name: '쉼', sound: null }),
-    tones, beat, beats: (sequence[i + 1]?.beat ?? end) - beat,
+    tones, beat, pulse, pageLength, beats: (sequence[i + 1]?.beat ?? end) - beat,
   }));
 }
 
 export function demonstration(notes, bpm) {
-  const seconds = 60 / bpm;
-  const events = notes.flatMap(({ tones, beat }) => tones.map(({ sound, beats }) => ({
-    instrument: 'grand', sound, start: beat * seconds, duration: beats * seconds,
+  const seconds = 60 / bpm / notes[0].pulse;
+  const events = notes.flatMap(({ tones, beat }) => tones.map(({ sound, beats, dynamic, pedal, slur, legato }) => ({
+    instrument: 'grand', sound, start: beat * seconds, duration: (pedal ? 4 - beat % 4 : beats + (slur || legato ? 0.05 : 0)) * seconds,
+    velocity: dynamic === 'p' ? 0.42 : 1,
   })));
   const last = notes.at(-1);
   return {
@@ -246,7 +307,7 @@ export function demonstration(notes, bpm) {
 export function scorePages(notes) {
   const pages = [];
   for (const note of notes) {
-    const page = Math.floor(note.beat / 8);
+    const page = Math.floor(note.beat / note.pageLength);
     (pages[page] ??= []).push(note);
   }
   return pages;
@@ -257,7 +318,7 @@ export function practiceRange(pages, page) {
   let count = 0;
   return selected.map(note => ({
     ...note,
-    page: Math.floor(note.beat / 8),
+    page: Math.floor(note.beat / note.pageLength),
     beat: note.beat - selected[0].beat,
     count: note.sound ? ++count : count,
   }));

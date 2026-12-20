@@ -1435,7 +1435,7 @@ p {
 .score-note { color: #232838; }
 .score-note rect { fill: transparent; }
 :is(#score, #sheet-pages) .score-note text { font: bold 16px system-ui, sans-serif; fill: currentColor; }
-:is(#score, #sheet-pages):not(.with-hints) .score-note text { display: none; }
+:is(#score, #sheet-pages):not(.with-hints) .score-note text:not(.notation) { display: none; }
 .score-note .hollow { fill: #f2f5ff; }
 .score-note.done { color: #625395; }
 .score-note.current { color: #3545b8; }
@@ -1523,7 +1523,7 @@ p {
 :is(#sheet, #journal) button:is(:hover, [aria-current]) { background: #95baff33; border-color: var(--accent); }
 :is(#sheet, #journal) svg { display: block; width: 100%; max-height: 16svh; margin-top: 0.4rem; border-radius: 0.4rem; background: #f2f5ff; }
 
-#challenge, #review, #scores {
+#challenge, #review, #scores, #dynamic, #lesson-pedal, #import-score {
   background: #a2b6ff24;
   color: #dce3ff;
 }
@@ -1567,3 +1567,10 @@ p {
 #journal-list strong { text-align: right; }
 .score-note.sustaining { color: #7640a6; }
 .score-note.sustaining rect { fill: #c3a2ff40; }
+
+#lesson-pedal[aria-pressed="true"], #dynamic[aria-pressed="true"] {
+  background: #c4caff;
+  color: #192347;
+}
+#lesson #exercise { max-width: min(100%, 16rem); }
+#lesson .lesson-controls { gap: 0.4rem; }

@@ -1,8 +1,8 @@
 // All times are in quarter-note beats on the same audio clock.
 export function rhythmAttempt(notes) {
   const pending = new Map();
-  const expected = notes.flatMap(note => note.tones.map(({ sound, beats }) => ({
-    sound, beats, note, start: null, lengthOK: false,
+  const expected = notes.flatMap(note => note.tones.map(({ sound, beats, dynamic, pedal }) => ({
+    sound, beats, dynamic, pedal, note, start: null, lengthOK: false,
   })));
   const faults = {};
   const miss = page => { faults[page] = (faults[page] ?? 0) + 1; };
@@ -11,12 +11,13 @@ export function rhythmAttempt(notes) {
 
   return {
     end,
-    press(sound, time) {
+    press(sound, time, expression) {
       if (time < -0.22 || time >= end) return;
-      const hit = expected.find(e => e.sound === sound && e.start === null && Math.abs(time - e.note.beat) <= 0.22);
+      const hit = expected.find(e => e.sound === sound && e.start === null &&
+        Math.abs(time - e.note.beat) <= Math.min(0.22, e.beats * 0.48));
       if (!hit) {
         extra++;
-        miss(notes[0].page + Math.max(0, Math.floor(time / 8)));
+        miss(notes[0].page + Math.max(0, Math.floor(time / notes[0].pageLength)));
         return;
       }
       const separate = expected.some(other => other.note === hit.note &&
@@ -26,6 +27,7 @@ export function rhythmAttempt(notes) {
         miss(hit.note.page);
         return;
       }
+      if (hit.dynamic) hit.expressive = hit.dynamic === expression?.dynamic && hit.pedal === expression?.pedal;
       hit.start = time;
       pending.set(sound, hit);
     },
@@ -45,7 +47,12 @@ export function rhythmAttempt(notes) {
         if (hit.lengthOK) length++;
         else errors[hit.note.page] = (errors[hit.note.page] ?? 0) + 1;
       }
-      return { timing, length, total: expected.length, extra, errors };
+      const result = { timing, length, total: expected.length, extra, errors };
+      if (expected.some(e => e.dynamic)) {
+        result.expression = expected.filter(e => e.expressive).length;
+        for (const hit of expected) if (!hit.expressive) errors[hit.note.page] = (errors[hit.note.page] ?? 0) + 1;
+      }
+      return result;
     },
   };
 }
@@ -69,9 +76,9 @@ export function saveProgress(progress) {
   }
 }
 
-export function points({ timing, length, total, extra }) {
-  const raw = (timing + length) * 50 / (total + extra);
-  return timing === total && length === total && !extra ? 100 : Math.min(99, Math.round(raw));
+export function points({ timing, length, total, extra, expression }) {
+  const raw = (timing + length + (expression ?? 0)) * 100 / ((expression === undefined ? 2 : 3) * (total + extra));
+  return timing === total && length === total && (expression === undefined || expression === total) && !extra ? 100 : Math.min(99, Math.round(raw));
 }
 
 const validScore = entry => Number.isInteger(entry?.score) && entry.score >= 0 && entry.score <= 100 &&

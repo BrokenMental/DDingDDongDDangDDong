@@ -139,6 +139,7 @@ function finishNote(active) {
 
 function updatePedal() {
   pedal.setAttribute('aria-pressed', String(spaceDown || latched));
+  document.getElementById('lesson-pedal').setAttribute('aria-pressed', String(spaceDown || latched));
   if (!spaceDown && !latched) {
     for (const active of sustained.values()) finishNote(active);
   }
@@ -197,7 +198,7 @@ function pressNote(input, note) {
       showPlayedNotes();
       practice.press(note.sound);
       recorder.noteOn(active, instrument);
-      active.releaseSound = playSound(instrument, note.sound, reportAudioError);
+      active.releaseSound = playSound(instrument, note.sound, reportAudioError, practice.velocity());
     }
     active.controls.add(note);
   }
@@ -371,7 +372,7 @@ for (const button of document.querySelectorAll('[data-panel]')) {
 }
 
 const composer = document.querySelector('.recording');
-const practice = setupPractice(keysByCode);
+const practice = setupPractice(keysByCode, releaseAllNotes);
 const modeButtons = document.querySelectorAll('[data-mode-choice]');
 let previousInstrument;
 // Start on the lesson octave once. Mode changes keep the current horizontal position.

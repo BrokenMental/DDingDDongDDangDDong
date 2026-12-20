@@ -179,12 +179,12 @@ export async function enableAudio() {
 }
 
 // Loop one bar on the audio clock so UI scheduling never sets the beat.
-export function startClicks(context, startAt, beat, duration) {
+export function startClicks(context, startAt, beat, duration, clicks = 4) {
   masterOutput ??= createMasterOutput();
   const rate = context.sampleRate;
-  const buffer = context.createBuffer(2, Math.round(4 * beat * rate), rate);
+  const buffer = context.createBuffer(2, Math.round(clicks * beat * rate), rate);
   const data = buffer.getChannelData(0);
-  for (let n = 0; n < 4; n++) {
+  for (let n = 0; n < clicks; n++) {
     const offset = Math.round(n * beat * rate);
     const frequency = n === 0 ? 1320 : 880;
     for (let i = 0; i < rate * 0.05; i++) {
@@ -196,7 +196,7 @@ export function startClicks(context, startAt, beat, duration) {
   const source = context.createBufferSource();
   source.buffer = buffer;
   source.loop = true;
-  source.playbackRate.value = buffer.duration / (4 * beat);
+  source.playbackRate.value = buffer.duration / (clicks * beat);
   source.connect(masterOutput.input);
   source.start(startAt);
   if (Number.isFinite(duration)) source.stop(startAt + duration);
@@ -211,7 +211,7 @@ export async function prepareSampledInstrument(instrument) {
   return live(getContext()).sampler(instrument, samples);
 }
 
-export function playSound(instrument, sound, onError) {
+export function playSound(instrument, sound, onError, velocity = 1) {
   let released = false;
   let stop;
 
@@ -228,7 +228,7 @@ export function playSound(instrument, sound, onError) {
       const voice = sampler ?? instruments[instrument];
       const note = instrument === 'bass' ? bassPitch(sound) : sound;
       const attackAt = context.immediate();
-      voice.triggerAttack(note, attackAt);
+      voice.triggerAttack(note, attackAt, velocity);
       stop = () => voice.triggerRelease(note, Math.max(attackAt + 0.001, context.immediate()));
     }
   }
@@ -247,7 +247,7 @@ function playbackPlan(recording, voice, rate, preferences) {
   let end = recording.duration / rate;
   const tracks = recording.tracks.map(({ track, events, offset }) => {
     const used = new Set();
-    const notes = events.map(({ instrument, sound, start, duration }) => {
+    const notes = events.map(({ instrument, sound, start, duration, velocity = 1 }) => {
       const selected = instrument === 'drums' ? 'drums' : voice || instrument;
       used.add(selected);
       if (isSampledInstrument(selected)) sampled.add(selected);
@@ -257,7 +257,7 @@ function playbackPlan(recording, voice, rate, preferences) {
       const length = duration / rate;
       end = Math.max(end, time + length + release);
       const shift = isGuitar(instrument) || isGuitar(selected) ? 0 : (instrument === 'bass' ? 2 : 0) - (selected === 'bass' ? 2 : 0);
-      return { selected, note: shift ? shiftOctave(sound, shift) : sound, time, length };
+      return { selected, velocity, note: shift ? shiftOctave(sound, shift) : sound, time, length };
     });
     return { track, notes, used };
   });
@@ -268,12 +268,12 @@ async function loadSamples(sampled) {
   return new Map(await Promise.all(Array.from(sampled, async name => [name, await sampledInstruments.get(name).load()])));
 }
 
-function trigger(instruments, samples, { selected, note, length }, time) {
+function trigger(instruments, samples, { selected, note, length, velocity }, time) {
   if (selected === 'drums') {
     instruments.drums[note](time);
   } else {
     const voice = samples.has(selected) ? instruments.sampler(selected, samples.get(selected)) : instruments[selected];
-    voice.triggerAttackRelease(note, length, time);
+    voice.triggerAttackRelease(note, length, time, velocity);
   }
 }
 

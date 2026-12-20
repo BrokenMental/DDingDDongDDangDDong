@@ -129,6 +129,8 @@
               </select>
               <button type="button" id="challenge">박자 도전</button>
               <button type="button" id="scores" aria-haspopup="dialog">성장 기록</button>
+              <button type="button" id="import-score">MusicXML 열기</button>
+              <input type="file" id="score-file" accept=".musicxml,.xml" hidden />
               <label><input type="checkbox" id="hints" checked /> 힌트</label>
             </div>
             <p id="lesson-tip"></p>
@@ -136,6 +138,8 @@
             <div class="lesson-feedback">
               <span id="lesson-count"></span>
               <span id="lesson-message" role="status"></span>
+              <button type="button" id="dynamic" hidden>p · 여리게</button>
+              <button type="button" id="lesson-pedal" aria-pressed="false" hidden>페달 · Space</button>
               <button type="button" id="review" hidden>약점 반복</button>
               <button type="button" id="restart">처음부터</button>
               <button type="button" id="next-lesson" hidden>다음 연습 →</button>

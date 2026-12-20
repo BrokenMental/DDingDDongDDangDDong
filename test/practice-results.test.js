@@ -13,12 +13,12 @@ test('all arrangements admit a perfect performance, including rests and the fina
     for (const note of notes) {
       for (const tone of note.tones) {
         assert.match(tone.sound, /^([A-G]#?[34]|C5)$/);
-        run.press(tone.sound, note.beat);
+        run.press(tone.sound, note.beat, tone);
         total++;
       }
       for (const tone of note.tones) run.release(tone.sound, note.beat + tone.beats);
     }
-    assert.deepEqual(run.result(), { timing: total, length: total, total, extra: 0, errors: {} });
+    assert.equal(points(run.result()), 100);
   }
   assert.equal(score(16).length, 42);
   assert.equal(score(16).flatMap(n => n.tones).length, 84);
@@ -105,4 +105,22 @@ test('records retain a personal best beyond the latest 20 and load older saves',
   assert.equal(saved.best.score, 96);
   assert.equal(saved.best.bpm, 90);
   assert.equal(readHistory({ history: [null, { score: 110 }] }).history.length, 0);
+});
+
+test('expression requires the indicated dynamic and pedal at the time of attack', () => {
+  const notes = score(27);
+  const run = rhythmAttempt(notes);
+  for (const note of notes) {
+    run.press(note.sound, note.beat, { dynamic: 'p', pedal: true });
+    run.release(note.sound, note.beat + 1);
+  }
+  assert.equal(run.result().expression, 4);
+  assert.equal(points(run.result()), 83);
+});
+
+test('extra input belongs to the correct 6/8 page', () => {
+  const run = rhythmAttempt(score(24));
+  const before = run.result().errors[1];
+  run.press('C5', 6.5);
+  assert.equal(run.result().errors[1], before + 1);
 });
