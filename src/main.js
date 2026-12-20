@@ -373,7 +373,9 @@ const composer = document.querySelector('.recording');
 const practice = setupPractice(keysByCode);
 const modeButtons = document.querySelectorAll('[data-mode-choice]');
 let previousInstrument;
-let keyboardPositioned = false;
+// Start on the lesson octave once. Mode changes keep the current horizontal position.
+const viewport = keyboard.parentElement;
+viewport.scrollLeft = viewport.scrollWidth - viewport.clientWidth;
 
 for (const button of modeButtons) {
   button.onclick = () => {
@@ -393,12 +395,6 @@ for (const button of modeButtons) {
     if (leavingLesson) {
       if (location.hash === '#learn') history.replaceState(null, '', location.pathname + location.search);
       selectInstrument(previousInstrument);
-    }
-    const viewport = keyboard.parentElement;
-    if (!keyboardPositioned && viewport.clientWidth) {
-      // Start both modes with the exercise octave in view, then respect manual scrolling.
-      if (!viewport.scrollLeft) viewport.scrollLeft = viewport.scrollWidth - viewport.clientWidth;
-      keyboardPositioned = true;
     }
     keyboard.setAttribute('aria-describedby', (mode === 'learn' ? 'lesson-message' : 'play-help') + ' keyboard-scroll-help');
     for (const option of modeButtons) option.setAttribute('aria-pressed', String(button === option));

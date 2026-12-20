@@ -5,6 +5,8 @@
   font-family: system-ui, sans-serif;
 }
 
+html { scrollbar-gutter: stable; }
+
 body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -17,7 +19,8 @@ body {
 .studio {
   box-sizing: border-box;
   min-width: 0;
-  width: min(100%, 74rem);
+  width: min(100%, 88rem);
+  --desk-height: clamp(21rem, 45svh, 26rem);
   padding: 1.25rem clamp(0.6rem, 2vw, 1.5rem) 2rem;
   text-align: center;
 }
@@ -95,7 +98,7 @@ p {
   position: relative;
   display: flex;
   min-width: 34rem;
-  height: clamp(10rem, 30vw, 15rem);
+  height: clamp(13rem, 100svh - var(--desk-height) - 8.5rem, 28rem);
   padding: 0.5rem;
   border-radius: 0.875rem;
   background: #282a36;
@@ -145,7 +148,7 @@ p {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.5rem;
-  height: clamp(11rem, 30vw, 15rem);
+  height: clamp(14rem, 48svh, 28rem);
   padding: 0.5rem;
   border-radius: 0.875rem;
   background: #282a36;
@@ -333,10 +336,18 @@ p {
   font-weight: 700;
 }
 
-.recording, .performance {
+.recording {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.recording-bar { display: grid; gap: 0.5rem; }
+
+.performance {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 0.75rem;
+  gap: 0.7rem;
   margin-top: 1rem;
   padding: 0.75rem;
   border: 1px solid #393c4b;
@@ -364,7 +375,6 @@ p {
 .history { display: flex; gap: 0.25rem; }
 .song-bar .history button { font-size: 1.35rem; line-height: 1; width: 2.4rem; padding: 0; }
 
-.performance { gap: 0.7rem; }
 .performance-heading, .transport, .mix-tools {
   display: flex;
   align-items: center;
@@ -396,7 +406,7 @@ p {
 .empty-lane {
   display: grid;
   place-items: center;
-  height: clamp(5rem, 15vh, 10rem);
+  flex: 1 0 3.25rem;
   border-radius: 0.55rem;
   background: repeating-linear-gradient(90deg, #303243 0 1px, transparent 1px 6.25%), #191b26;
 }
@@ -409,11 +419,10 @@ p {
 }
 @media (min-width: 48rem) and (max-height: 54rem) {
   .studio { padding-block: 0.5rem; }
-  .studio :is(.recording, .performance) { margin-top: 0.65rem; gap: 0.5rem; padding: 0.6rem; }
+  .studio .performance { margin-top: 0.65rem; gap: 0.5rem; padding: 0.6rem; }
   .studio .transport { padding-top: 0.5rem; }
-  .studio :is(.fret-head, .fret, .string-mute, .strum-string, .strum-actions button) { min-height: 1.875rem; }
+  .studio :is(.fret-head, .strum-actions button) { min-height: 1.875rem; }
   .studio :is(.fretboard, .strum-panel, .strum-strings) { gap: 0.15rem; }
-  .studio :is(.keyboard, .pads) { height: clamp(10rem, 22svh, 13rem); }
 }
 .empty-lane svg { opacity: 0.76; }
 #timeline-pan:disabled { display: none; }
@@ -609,7 +618,6 @@ p {
 
 .track-editor {
   --track-controls-width: min(21rem, 48%);
-  flex-basis: 100%;
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -921,11 +929,11 @@ p {
   .recording-status, #play-help { order: 1; flex: 1 0 100%; text-align: left; }
   .performance-heading h2 { margin-right: auto; }
   #fold-tracks { padding-inline: 0.3rem; }
-  .recording, .performance { padding: 0.55rem; }
+  .performance { padding: 0.55rem; }
   .recording-toolbar, .performance-heading, .transport { gap: 0.5rem; }
   .recording-actions { margin-left: auto; }
   .studio :is(.recording-actions, .performance-heading, .transport) button { padding-inline: 0.45rem; font-size: 0.8rem; }
-  .empty-lane { height: 4rem; }
+  .studio[data-mode="compose"] { --song-row: 2.75rem; }
   .track-instrument { font-size: 0.8rem; }
   .timeline-header, .track-row { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
   #timeline-pan { grid-column: 1; grid-row: 3; }
@@ -1260,32 +1268,25 @@ p {
 }
 
 /* The composer, full instrument and reading exercises share one live keyboard. */
-.studio[data-mode="compose"] { width: min(100%, 92rem); }
-.play-tools { display: contents; }
+.work-area {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.65rem;
+}
+.performance:has([data-surface="keyboard"]:not([hidden])) .work-area {
+  min-height: calc(var(--desk-height) - var(--song-row, 0px));
+}
+.studio[data-mode="compose"] .work-area { grid-template-rows: 1fr auto; }
+.play-tools { display: grid; gap: 0.75rem; min-width: 0; }
+#sound-settings { order: 1; }
 .note-monitor, .recording[hidden],
 .studio:not([data-mode="compose"]) :is(#song-list, #manage-songs, .history),
 .studio[data-mode="learn"] :is(.play-tools, #sound-settings) {
   display: none;
 }
 
-/* Reserve the same space above the piano for controls or sheet music. */
-.studio:is([data-mode="play"], [data-mode="learn"]) {
-  width: min(100%, 88rem);
-  --desk-height: clamp(18rem, 43svh, 26rem);
-}
-.studio:not([data-mode="compose"]) .keyboard {
-  height: clamp(13rem, 100svh - var(--desk-height) - 8.5rem, 28rem);
-}
-.studio[data-mode="play"] .pads { height: clamp(14rem, 48svh, 28rem); }
-.studio[data-mode="play"] :is(.fret, .string-mute, .strum-string) { min-height: clamp(2.25rem, 6svh, 4rem); }
-.studio[data-mode="play"] #sound-settings { order: 1; }
-.studio[data-mode="play"] .play-tools {
-  display: grid;
-  gap: 0.75rem;
-  min-width: 0;
-}
+.studio :is(.fret, .string-mute, .strum-string) { min-height: clamp(2.25rem, 6svh, 4rem); }
 .studio[data-mode="play"] .performance:has([data-surface="keyboard"]:not([hidden])) .play-tools {
-  min-height: var(--desk-height);
   grid-template-rows: auto auto 1fr;
 }
 .studio[data-mode="play"] .performance:has([data-surface="keyboard"]:not([hidden])) .note-monitor {
@@ -1311,6 +1312,26 @@ p {
 #played-notes:empty::before { content: 'C3 – C5'; color: #8089a5; }
 .studio:has([data-instrument="bass"][aria-pressed="true"]) #played-notes:empty::before { content: 'C1 – C3'; }
 
+.studio[data-mode="compose"] .performance-heading :is(h2, p) { display: none; }
+@media (46rem < width <= 62rem) {
+  .song-bar h1 { min-height: 2.25rem; line-height: 2.25rem; }
+}
+@media (max-width: 46rem) {
+  .studio .instruments button { font-size: 0.8rem; padding-inline: 0.3rem; }
+  .studio[data-mode="compose"] .play-tools { gap: 0.35rem; }
+}
+/* Keep editing controls above the same keys without creating a nested scroller. */
+@media (min-width: 68rem) {
+  .recording-bar { grid-template-columns: minmax(0, 1fr) auto; }
+  .transport { border: 0; }
+  .studio .transport { padding-top: 0; }
+  .studio[data-mode="compose"] .play-tools {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+  .studio[data-mode="compose"] .performance-heading { order: 1; }
+  .track-row { padding-block: 0.35rem; }
+}
 .modes {
   display: flex;
   padding: 0.2rem;
@@ -1325,13 +1346,12 @@ p {
   font-weight: 700;
 }
 @media (max-width: 62rem) {
-  .modes { order: 2; width: 100%; }
+  .modes { width: 100%; box-sizing: border-box; }
 }
 
 #lesson:not([hidden]) {
   display: grid;
   grid-template-rows: auto auto 1fr auto;
-  min-height: var(--desk-height);
   gap: 0.45rem;
   text-align: left;
 }
@@ -1377,16 +1397,19 @@ p {
 .key.target-key:not(.is-pressed) { background: #c4ceff; box-shadow: inset 0 0 0 3px #758aff; }
 .key.wrong-key { background: #ffbaa9; color: #391e17; }
 @media (max-width: 62rem) {
-  .studio:not([data-mode="compose"]) .keyboard {
+  .keyboard {
     height: clamp(11rem, 100svh - var(--desk-height) - 12rem, 25rem);
   }
 }
 @media (max-width: 48rem) {
-  .studio:not([data-mode="compose"]) { --desk-height: max(21rem, 43svh); }
+  .studio { --desk-height: max(21rem, 43svh); }
+}
+@media (max-width: 46rem) {
+  .studio { --desk-height: max(22.5rem, 45svh); }
 }
 @media (max-width: 38rem) {
-  .studio:not([data-mode="compose"]) { --desk-height: clamp(25rem, 52svh, 30rem); }
-  .studio:not([data-mode="compose"]) .keyboard { height: clamp(10rem, 100svh - var(--desk-height) - 14rem, 18rem); }
+  .studio { --desk-height: clamp(25rem, 52svh, 30rem); }
+  .keyboard { height: clamp(10rem, 100svh - var(--desk-height) - 14rem, 18rem); }
   #score { min-height: 11rem; }
   .lesson-controls label { margin-left: 0; }
   #lesson :is(select, button), #lesson-count { padding: 0.4rem; }
@@ -1395,10 +1418,11 @@ p {
   #lesson-count { margin-right: auto; }
   #lesson-tip { font-size: 0.8rem; }
   #lesson-message { line-height: 1.4; }
-  .studio:not([data-mode="compose"]) .keyboard-scroll-help { font-size: 0.78rem; }
+  .keyboard-scroll-help { font-size: 0.78rem; }
 }
 @media (max-width: 22rem) {
-  .studio:not([data-mode="compose"]) { --desk-height: 28rem; }
+  .studio { --desk-height: 28rem; }
+  .studio .instruments button { padding-inline: 0.25rem; min-height: 2.1rem; }
   .lesson-controls { font-size: 0.75rem; }
   #lesson-count { font-size: 0.75rem; }
 }
