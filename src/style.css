@@ -17,14 +17,15 @@ body {
 .studio {
   box-sizing: border-box;
   min-width: 0;
-  width: min(100%, 56rem);
-  padding: 1.5rem 1rem 2rem;
+  width: min(100%, 74rem);
+  padding: 1.25rem clamp(0.6rem, 2vw, 1.5rem) 2rem;
   text-align: center;
 }
 
 h1 {
   margin: 0;
-  font-size: clamp(1.25rem, 6vw, 3.75rem);
+  font-size: clamp(1.15rem, 2vw, 1.55rem);
+  margin-right: auto;
   font-weight: 800;
   letter-spacing: -0.06em;
   line-height: 1.1;
@@ -42,18 +43,18 @@ p {
 
 .instruments {
   display: flex;
-  width: fit-content;
-  max-width: 100%;
+
   flex-wrap: wrap;
   justify-content: center;
   gap: 0.25rem;
-  margin: 0.75rem auto 0;
+  margin: 0;
   padding: 0.25rem;
   border-radius: 0.75rem;
   background: #282a36;
 }
 
 .instruments button {
+  flex: 1 1 auto;
   min-height: 2.5rem;
   padding: 0.35rem 0.75rem;
   border: 0;
@@ -71,12 +72,10 @@ p {
   font-weight: 700;
 }
 
-.performance {
-  margin-top: 1rem;
-}
-
-.performance > p:first-child {
-  margin: 0 0 0.65rem;
+#play-help {
+  margin: 0 auto 0 0;
+  color: #bbc0d4;
+  font-size: 0.84rem;
 }
 
 .keyboard-viewport {
@@ -334,8 +333,9 @@ p {
   font-weight: 700;
 }
 
-.recording {
+.recording, .performance {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
   margin-top: 1rem;
   padding: 0.75rem;
@@ -359,8 +359,66 @@ p {
   gap: 0.5rem;
 }
 
-.song-bar { width: 100%; }
-#song-list { flex: 1; min-width: 0; }
+.song-bar svg { vertical-align: middle; margin-right: 0.5rem; color: #bcec9e; }
+#song-list { width: min(24vw, 16rem); min-width: 0; }
+.history { display: flex; gap: 0.25rem; }
+.song-bar .history button { font-size: 1.35rem; line-height: 1; width: 2.4rem; padding: 0; }
+
+.performance { gap: 0.7rem; }
+.performance-heading, .transport, .mix-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.85rem;
+}
+.transport, .recording-options, .track-actions, .mix-tools { font-size: 0.84rem; }
+.transport { padding-top: 0.7rem; border-top: 1px solid #393c4b; }
+.transport [data-panel] { margin-left: auto; }
+[data-panel]::after, [data-mix]::after { content: ' ▾'; }
+:is([data-panel], [data-mix])[aria-expanded="true"]::after { content: ' ▴'; }
+#play-settings, .mix-panel {
+  padding: 0.65rem;
+  border-radius: 0.55rem;
+  background: #191b26;
+}
+.tempo, .track-mix { margin-top: 0.6rem; }
+.recording [data-add-track], .recording [data-play]:enabled, #pedal[aria-pressed="true"] {
+  background: #bcec9e;
+  border-color: #bcec9e;
+  color: #192310;
+  font-weight: 700;
+}
+.recording [data-track-delete] { color: #ffc2b8; margin-left: auto; }
+.recording [data-play]::before { content: '▶ '; }
+.recording [data-play][aria-pressed="true"]::before { content: '■ '; }
+.recording:has(#range-enabled:checked, #practice[aria-pressed="true"]) [data-panel],
+[data-panel][aria-expanded="true"], [data-mix][aria-expanded="true"] { color: #bcec9e; border-color: #91b780; }
+.empty-lane {
+  display: grid;
+  place-items: center;
+  height: clamp(5rem, 15vh, 10rem);
+  border-radius: 0.55rem;
+  background: repeating-linear-gradient(90deg, #303243 0 1px, transparent 1px 6.25%), #191b26;
+}
+.recording:has(.track-row) .empty-lane { display: none; }
+#fold-tracks {
+  min-height: 1.9rem;
+  font-size: 0.78rem;
+  color: #c0c4d5;
+  background: transparent;
+}
+@media (min-width: 48rem) and (max-height: 54rem) {
+  .studio { padding-block: 0.5rem; }
+  .studio :is(.recording, .performance) { margin-top: 0.65rem; gap: 0.5rem; padding: 0.6rem; }
+  .studio .transport { padding-top: 0.5rem; }
+  .studio :is(.fret-head, .fret, .string-mute, .strum-string, .strum-actions button) { min-height: 1.875rem; }
+  .studio :is(.fretboard, .strum-panel, .strum-strings) { gap: 0.15rem; }
+  .studio :is(.keyboard, .pads) { height: clamp(10rem, 22svh, 13rem); }
+}
+.empty-lane svg { opacity: 0.76; }
+#timeline-pan:disabled { display: none; }
+.studio button:enabled:hover { filter: brightness(1.15); }
+.studio button:focus-visible, .studio summary:focus-visible { outline: 2px solid #bcec9e; outline-offset: 2px; }
 
 #song-manager {
   box-sizing: border-box;
@@ -393,7 +451,7 @@ p {
 #song-manager #song-delete { color: #ffb9a7; margin-right: auto; }
 #song-manager #song-close { background: #bcec9e; color: #202c1a; }
 
-.recording h2 {
+.studio h2 {
   margin: 0;
   text-align: left;
   font-size: 1.125rem;
@@ -409,16 +467,19 @@ p {
   gap: 0.5rem;
 }
 
+.song-bar :is(button, select),
+.performance-heading button,
 .recording button,
 .recording select,
 .track-row input:not([type="checkbox"]) {
-  min-height: 2.75rem;
-  padding: 0.4rem 0.75rem;
+  min-height: 2.25rem;
+  padding: 0.35rem 0.65rem;
   border: 1px solid #4f556d;
   border-radius: 0.45rem;
   background: #303344;
   color: inherit;
   font: inherit;
+  font-size: 0.875rem;
 }
 
 .track-notes {
@@ -446,8 +507,8 @@ p {
 
 .timeline-tools {
   flex-wrap: wrap;
-  margin-bottom: 0.5rem;
-  gap: 0.5rem 1rem;
+  gap: 0.35rem;
+  justify-content: space-between;
   color: #c0c4d5;
   font-size: 0.82rem;
 }
@@ -457,7 +518,7 @@ p {
   padding: 0.25rem 0.55rem;
 }
 
-#timeline-pan { flex: 1 1 8rem; min-width: 0; accent-color: #bcec9e; }
+#timeline-pan { grid-column: 2; grid-row: 2; width: 100%; min-width: 0; accent-color: #bcec9e; }
 .timeline-ruler, .track-notes { user-select: none; touch-action: pan-y; }
 .can-edit :is(.timeline-ruler, .track-notes) { cursor: crosshair; }
 .can-edit .recorded-note { cursor: grab; }
@@ -547,7 +608,7 @@ p {
 }
 
 .track-editor {
-  --track-controls-width: min(18rem, 45%);
+  --track-controls-width: min(21rem, 48%);
   flex-basis: 100%;
   min-width: 0;
   margin: 0;
@@ -628,7 +689,7 @@ p {
 }
 
 .track-title [data-track-name] {
-  flex: 1 1 5rem;
+  flex: 1 1 4rem;
 }
 
 .track-controls :is(button, input:not([type="checkbox"])) {
@@ -713,11 +774,13 @@ p {
   cursor: pointer;
 }
 
+.song-bar :enabled, .performance-heading button,
 .recording button:not(:disabled),
 .recording select:not(:disabled) {
   cursor: pointer;
 }
 
+.song-bar :disabled,
 .recording button:disabled,
 .recording select:disabled {
   opacity: 0.6;
@@ -845,14 +908,38 @@ p {
 }
 
 .recording-status {
-  flex-basis: 100%;
+  flex: 1;
   margin: 0;
   color: #c0c4d5;
   text-align: left;
   font-size: 0.875rem;
 }
 
+@media (max-width: 46rem) {
+  h1 { width: 100%; text-align: left; }
+  #song-list { flex: 1; }
+  .recording-status, #play-help { order: 1; flex: 1 0 100%; text-align: left; }
+  .performance-heading h2 { margin-right: auto; }
+  #fold-tracks { padding-inline: 0.3rem; }
+  .recording, .performance { padding: 0.55rem; }
+  .recording-toolbar, .performance-heading, .transport { gap: 0.5rem; }
+  .recording-actions { margin-left: auto; }
+  .studio :is(.recording-actions, .performance-heading, .transport) button { padding-inline: 0.45rem; font-size: 0.8rem; }
+  .empty-lane { height: 4rem; }
+  .track-instrument { font-size: 0.8rem; }
+  .timeline-header, .track-row { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+  #timeline-pan { grid-column: 1; grid-row: 3; }
+}
+
 @media (max-width: 36rem) {
+  .transport #beats { display: none; }
+  .transport #bpm { width: 3.75rem; }
+  .transport { gap: 0.35rem; }
+  .transport [data-panel] { padding-inline: 0.3rem; }
+  .recording-toolbar h2 { font-size: 1rem; }
+  .recording-actions { gap: 0.3rem; }
+  .track-actions { gap: 0.25rem; }
+  .track-actions button { padding-inline: 0.35rem; font-size: 0.8rem; }
   .keyboard-scroll-help {
     display: block;
   }
@@ -870,16 +957,6 @@ p {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .timeline-header,
-  .track-row {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.5rem;
-  }
-
-  .timeline-heading {
-    display: none;
-  }
-
   .track-offset input {
     width: 3.2rem;
     padding-inline: 0.4rem;
@@ -891,41 +968,11 @@ p {
   }
 }
 
-@media (min-width: 48rem) and (min-height: 46rem) {
-  .studio {
-    height: 100svh;
-    display: grid;
-    grid-template-rows: auto minmax(23rem, 1fr) auto;
-    gap: 1rem;
-  }
-
-  .recording {
-    min-height: 0;
-    align-content: start;
-    margin-top: 0;
-    overflow-y: auto;
-    scroll-padding-top: 11rem;
-  }
-
-  .recording-toolbar {
-    position: sticky;
-    z-index: 2;
-    top: -0.75rem;
-    margin-top: -0.75rem;
-    padding: 0.75rem 0 0.25rem;
-    background: #222430;
-  }
-
-  .performance {
-    margin-top: 0;
-  }
-}
-
 .audio-error:empty {
   display: none;
 }
 
-.resonance {
+.resonance:not([hidden]) {
   display: flex;
   flex-wrap: wrap;
   gap: 0.65rem;
@@ -934,7 +981,7 @@ p {
   background: #282a36;
   border-radius: 0.75rem;
   padding: 0.75rem;
-  margin-bottom: 0.85rem;
+  margin-bottom: 0;
   font-size: 0.85rem;
 }
 

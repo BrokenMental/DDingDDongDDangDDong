@@ -343,3 +343,11 @@ window.addEventListener('blur', releaseAllNotes);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) releaseAllNotes();
 });
+
+for (const button of document.querySelectorAll('[data-panel]')) {
+  const panel = document.getElementById(button.dataset.panel);
+  button.addEventListener('click', () => {
+    panel.hidden = !panel.hidden;
+    button.setAttribute('aria-expanded', String(!panel.hidden));
+  });
+}

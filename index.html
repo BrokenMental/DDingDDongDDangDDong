@@ -10,20 +10,36 @@
   </head>
   <body>
     <main class="studio">
-      <h1>DDing<span>DDong</span>DDang<span>DDong</span></h1>
+      <header class="song-bar">
+        <h1><svg aria-hidden="true" width="28" height="28" viewBox="0 0 28 28">
+          <path d="M4 12v4m5-9v14m5-18v22m5-16v10m5-8v6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+        </svg>DDing<span>DDong</span>DDang<span>DDong</span></h1>
+        <select id="song-list" aria-label="저장한 곡"></select>
+        <button type="button" id="manage-songs" aria-haspopup="dialog">곡 관리</button>
+        <div class="history">
+          <button id="undo" type="button" aria-label="실행 취소" title="실행 취소 (Ctrl+Z)" aria-keyshortcuts="Control+Z Meta+Z" disabled>↶</button>
+          <button id="redo" type="button" aria-label="다시 실행" title="다시 실행 (Ctrl+Shift+Z)" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z" disabled>↷</button>
+        </div>
+      </header>
       <section class="recording" aria-labelledby="track-heading">
         <div class="recording-toolbar">
-          <div class="song-bar">
-            <h2 id="track-heading">곡 만들기</h2>
-            <select id="song-list" aria-label="저장한 곡"></select>
-            <button type="button" id="manage-songs" aria-haspopup="dialog">곡 관리</button>
-          </div>
-          <p id="song-warning" role="alert" hidden></p>
+          <h2 id="track-heading">타임라인</h2>
+          <button type="button" id="fold-tracks" aria-expanded="true" aria-controls="tracks" hidden>접기</button>
+          <p class="recording-status" role="status">아래에서 악기를 고른 뒤 트랙을 추가하세요.</p>
           <div class="recording-actions">
             <button type="button" data-add-track>＋ 트랙 추가</button>
             <button type="button" data-add-repeat aria-expanded="false" aria-controls="repeat-editor">반복음 추가</button>
-            <button type="button" data-play disabled>재생</button>
           </div>
+        </div>
+        <p id="song-warning" role="alert" hidden></p>
+        <div class="transport">
+          <button type="button" data-play disabled>재생</button>
+          <label class="loop-option"><input type="checkbox" id="playback-loop" disabled /> 반복</label>
+          <label>BPM <input id="bpm" type="number" min="40" max="240" value="120" /></label>
+          <span id="beats" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <button type="button" data-panel="play-settings" aria-expanded="false" aria-controls="play-settings">재생·박자 설정</button>
+        </div>
+        <div id="play-settings" hidden>
           <div class="recording-options">
             <label for="playback-voice">재생 음색</label>
             <select id="playback-voice" disabled>
@@ -35,7 +51,6 @@
               <option value="acoustic">통기타</option>
               <option value="bass-guitar">베이스 기타</option>
             </select>
-            <label class="loop-option"><input type="checkbox" id="playback-loop" disabled /> 반복</label>
             <label class="loop-option"><input type="checkbox" id="range-enabled" disabled /> 구간 지정</label>
             <div id="range-fields" hidden>
               <label>시작(초) <input id="range-start" type="number" min="0" step="any" value="0" required /></label>
@@ -43,14 +58,11 @@
             </div>
           </div>
           <div class="tempo" role="group" aria-label="박자 설정">
-            <label>BPM <input id="bpm" type="number" min="40" max="240" value="120" /></label>
             <button type="button" id="practice" aria-pressed="false">박자 듣기</button>
-            <span id="beats" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
             <label><input id="metronome" type="checkbox" /> 메트로놈</label>
             <label><input id="count-in" type="checkbox" /> 녹음 전 4박</label>
             <label><input id="sync-tempo" type="checkbox" /> 곡 속도 연동 <span id="rate"></span></label>
           </div>
-          <p class="recording-status" role="status">하단에서 악기를 고르고 트랙을 추가하세요.</p>
         </div>
         <form class="repeat-editor" id="repeat-editor" aria-labelledby="repeat-heading" hidden>
           <fieldset class="repeat-fields">
@@ -66,34 +78,52 @@
           </fieldset>
           <p class="repeat-error" role="status"></p>
         </form>
-        <fieldset class="track-editor" aria-label="트랙 편집" hidden>
-          <div class="timeline-tools">
-            <label>드래그 맞춤
-              <select id="timeline-snap">
-                <option value="0">자유롭게</option>
-                <option value="4">4분음표</option>
-                <option value="8">8분음표</option>
-                <option value="16">16분음표</option>
-              </select>
-            </label>
-            <div class="timeline-zoom">
-              <button type="button" id="zoom-out" aria-label="타임라인 축소">−</button>
-              <button type="button" id="zoom-fit" title="전체 보기" aria-label="타임라인 전체 보기">100%</button>
-              <button type="button" id="zoom-in" aria-label="타임라인 확대">＋</button>
+        <div class="empty-lane" aria-hidden="true">
+          <svg width="180" height="52" viewBox="0 0 180 52" fill="none" stroke-linecap="round" stroke-width="6">
+            <path stroke="#bcec9e" d="M6 33h18m10-11h12m10 5h10m10-12h24m12 7h10m10-11h12m10 16h20"/>
+            <path stroke="#9bafff" d="M6 45h32m12-5h32m12 5h32m12-5h36"/>
+          </svg>
+        </div>
+        <fieldset id="tracks" class="track-editor" aria-label="트랙 편집" hidden>
+          <div class="timeline-header">
+            <div class="timeline-tools">
+              <label>맞춤
+                <select id="timeline-snap">
+                  <option value="0">자유롭게</option>
+                  <option value="4">4분음표</option>
+                  <option value="8">8분음표</option>
+                  <option value="16">16분음표</option>
+                </select>
+              </label>
+              <div class="timeline-zoom">
+                <button type="button" id="zoom-out" aria-label="타임라인 축소">−</button>
+                <button type="button" id="zoom-fit" title="전체 보기" aria-label="타임라인 전체 보기">100%</button>
+                <button type="button" id="zoom-in" aria-label="타임라인 확대">＋</button>
+              </div>
             </div>
             <input type="range" id="timeline-pan" min="0" step="any" aria-label="타임라인 가로 이동" disabled />
-            <span>빈 곳 끌기 · 구간 선택　음표 끌기 · 트랙 이동　휠 · 확대/축소</span>
-          </div>
-          <div class="timeline-header" aria-hidden="true">
-            <span class="timeline-heading">트랙</span>
-            <div class="timeline-ruler"></div>
+            <div class="timeline-ruler" aria-hidden="true" title="빈 곳 끌기 · 구간 선택　음표 끌기 · 트랙 이동　휠 · 확대/축소"></div>
           </div>
           <ol class="track-list" aria-label="녹음 트랙"></ol>
         </fieldset>
       </section>
       <section class="performance" aria-label="악기 연주">
-        <p id="play-help">화면에서 누르거나 표시된 컴퓨터 키로 연주하세요.</p>
-        <div class="resonance" role="group" aria-label="악기별 울림">
+        <div class="performance-heading">
+          <h2>악기 연주</h2>
+          <p id="play-help">화면에서 누르거나 표시된 컴퓨터 키로 연주하세요.</p>
+          <button id="pedal" type="button" aria-pressed="false" aria-keyshortcuts="Space">서스테인 · Space</button>
+          <button type="button" data-panel="sound-settings" aria-expanded="false" aria-controls="sound-settings">울림·프리셋</button>
+        </div>
+        <div class="instruments" role="group" aria-label="악기 선택">
+          <button type="button" data-instrument="grand" aria-pressed="true">그랜드 피아노</button>
+          <button type="button" data-instrument="piano" aria-pressed="false">전자 피아노</button>
+          <button type="button" data-instrument="synth" aria-pressed="false">신스</button>
+          <button type="button" data-instrument="bass" aria-pressed="false">신스 베이스</button>
+          <button type="button" data-instrument="acoustic" aria-pressed="false">통기타</button>
+          <button type="button" data-instrument="bass-guitar" aria-pressed="false">베이스 기타</button>
+          <button type="button" data-instrument="drums" aria-pressed="false">타악기</button>
+        </div>
+        <div id="sound-settings" class="resonance" hidden role="group" aria-label="악기별 울림">
           <div class="presets" role="group" aria-label="울림 프리셋">
             <button type="button" data-preset="ballad">발라드</button>
             <button type="button" data-preset="newAge">뉴에이지</button>
@@ -111,7 +141,6 @@
             <option value="hall">공연장</option>
             <option value="cathedral">대성당</option>
           </select>
-          <button id="pedal" type="button" aria-pressed="false" aria-keyshortcuts="Space">서스테인 · Space</button>
           <button id="reset-sound" type="button">울림 초기화</button>
           <details class="custom-presets">
             <summary>내 프리셋 <span id="preset-count"></span></summary>
@@ -146,15 +175,6 @@
             </div>
           </div>
         </div>
-        <div class="instruments" role="group" aria-label="악기 선택">
-          <button type="button" data-instrument="grand" aria-pressed="true">그랜드 피아노</button>
-          <button type="button" data-instrument="piano" aria-pressed="false">전자 피아노</button>
-          <button type="button" data-instrument="synth" aria-pressed="false">신스</button>
-          <button type="button" data-instrument="bass" aria-pressed="false">신스 베이스</button>
-          <button type="button" data-instrument="acoustic" aria-pressed="false">통기타</button>
-          <button type="button" data-instrument="bass-guitar" aria-pressed="false">베이스 기타</button>
-          <button type="button" data-instrument="drums" aria-pressed="false">타악기</button>
-        </div>
         <p class="audio-loading" role="status">그랜드 피아노 소리 불러오는 중</p>
         <p class="audio-error" role="status"></p>
       </section>
@@ -177,36 +197,41 @@
               <span class="track-instrument" data-track-instrument></span>
             </div>
             <div class="track-actions">
-              <label class="track-offset">시작 <input type="number" data-track-offset min="0" step="0.1" aria-label="트랙 시작 시각(초)" /> 초</label>
               <label class="loop-option"><input type="checkbox" data-track-mute /> 음소거</label>
               <button type="button" data-track-roll aria-haspopup="dialog">피아노 롤</button>
               <button type="button" data-track-repeat hidden>반복 편집</button>
+              <button type="button" data-mix aria-expanded="false">트랙 설정</button>
               <button type="button" data-track-delete>삭제</button>
             </div>
-            <div class="track-mix">
-              <label>음량 <output></output>
-                <input type="range" data-track-volume min="0" max="150" />
-              </label>
-              <label>좌우 <output></output>
-                <input type="range" data-track-pan min="-100" max="100" />
-              </label>
-              <button type="button" data-track-reset>초기화</button>
-            </div>
-            <details class="quantize" hidden>
-              <summary>박자 보정 <span data-quantize-state></span></summary>
-              <div>
-                <select data-division aria-label="보정 간격">
-                  <option value="0">끄기</option>
-                  <option value="4">4분음표</option>
-                  <option value="8">8분음표</option>
-                  <option value="16">16분음표</option>
-                  <option value="32">32분음표</option>
-                </select>
-                <label>강도 <output></output>
-                  <input data-strength type="range" min="0" max="100" value="100" />
-                </label>
+            <div class="mix-panel" hidden>
+              <div class="mix-tools">
+                <label class="track-offset">시작 <input type="number" data-track-offset min="0" step="0.1" aria-label="트랙 시작 시각(초)" /> 초</label>
               </div>
-            </details>
+              <div class="track-mix">
+                <label>음량 <output></output>
+                  <input type="range" data-track-volume min="0" max="150" />
+                </label>
+                <label>좌우 <output></output>
+                  <input type="range" data-track-pan min="-100" max="100" />
+                </label>
+                <button type="button" data-track-reset>초기화</button>
+              </div>
+              <details class="quantize" hidden>
+                <summary>박자 보정 <span data-quantize-state></span></summary>
+                <div>
+                  <select data-division aria-label="보정 간격">
+                    <option value="0">끄기</option>
+                    <option value="4">4분음표</option>
+                    <option value="8">8분음표</option>
+                    <option value="16">16분음표</option>
+                    <option value="32">32분음표</option>
+                  </select>
+                  <label>강도 <output></output>
+                    <input data-strength type="range" min="0" max="100" value="100" />
+                  </label>
+                </div>
+              </details>
+            </div>
           </div>
           <div class="track-notes" role="img"><div class="track-world"><div class="track-clips"></div></div></div>
         </li>
