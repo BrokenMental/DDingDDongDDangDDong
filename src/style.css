@@ -131,7 +131,7 @@ p {
   position: absolute;
   z-index: 1;
   top: 0.5rem;
-  left: calc(0.5rem + (100% - 1rem) * (var(--offset) - var(--first-white, 0)) / var(--white-keys));
+  left: calc(0.5rem + (100% - 1rem) * var(--offset) / var(--white-keys));
   width: calc((100% - 1rem) * 0.64 / var(--white-keys));
   height: 60%;
   transform: translateX(-50%);
@@ -1261,15 +1261,55 @@ p {
 
 /* The composer, full instrument and reading exercises share one live keyboard. */
 .studio[data-mode="compose"] { width: min(100%, 92rem); }
-.studio[data-mode="play"] { width: min(100%, 88rem); }
-.studio[data-mode="play"] :is(.keyboard, .pads) { height: clamp(14rem, 48svh, 28rem); }
-.studio[data-mode="play"] :is(.fret, .string-mute, .strum-string) { min-height: clamp(2.25rem, 6svh, 4rem); }
-.studio[data-mode="play"] .performance { margin-top: clamp(1rem, 6svh, 4rem); }
-.recording[hidden],
+.play-tools { display: contents; }
+.note-monitor, .recording[hidden],
 .studio:not([data-mode="compose"]) :is(#song-list, #manage-songs, .history),
-.studio[data-mode="learn"] :is(.performance-heading, .instruments, #sound-settings, .keyboard-scroll-help) {
+.studio[data-mode="learn"] :is(.play-tools, #sound-settings) {
   display: none;
 }
+
+/* Reserve the same space above the piano for controls or sheet music. */
+.studio:is([data-mode="play"], [data-mode="learn"]) {
+  width: min(100%, 88rem);
+  --desk-height: clamp(18rem, 43svh, 26rem);
+}
+.studio:not([data-mode="compose"]) .keyboard {
+  height: clamp(13rem, 100svh - var(--desk-height) - 8.5rem, 28rem);
+}
+.studio[data-mode="play"] .pads { height: clamp(14rem, 48svh, 28rem); }
+.studio[data-mode="play"] :is(.fret, .string-mute, .strum-string) { min-height: clamp(2.25rem, 6svh, 4rem); }
+.studio[data-mode="play"] #sound-settings { order: 1; }
+.studio[data-mode="play"] .play-tools {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.studio[data-mode="play"] .performance:has([data-surface="keyboard"]:not([hidden])) .play-tools {
+  min-height: var(--desk-height);
+  grid-template-rows: auto auto 1fr;
+}
+.studio[data-mode="play"] .performance:has([data-surface="keyboard"]:not([hidden])) .note-monitor {
+  display: grid;
+  align-content: center;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  border-radius: 0.7rem;
+  color: #bec6db;
+  background: #181a24;
+  font-size: 0.85rem;
+}
+.note-monitor:has(#played-notes:empty) span:last-of-type,
+.note-monitor:not(:has(#played-notes:empty)) span:first-of-type { display: none; }
+#played-notes {
+  color: #bcec9e;
+  font-size: clamp(1.2rem, 3vw, 2.75rem);
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#played-notes:empty::before { content: 'C3 – C5'; color: #8089a5; }
+.studio:has([data-instrument="bass"][aria-pressed="true"]) #played-notes:empty::before { content: 'C1 – C3'; }
 
 .modes {
   display: flex;
@@ -1288,12 +1328,11 @@ p {
   .modes { order: 2; width: 100%; }
 }
 
-#lesson {
-  margin-top: 1rem;
-  padding: clamp(0.6rem, 1.6vw, 1.15rem);
-  background: #222430;
-  border: 1px solid #393c4b;
-  border-radius: 0.875rem;
+#lesson:not([hidden]) {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  min-height: var(--desk-height);
+  gap: 0.45rem;
   text-align: left;
 }
 .lesson-controls, .lesson-feedback {
@@ -1313,7 +1352,7 @@ p {
 }
 #lesson select, #restart { background: #303344; color: inherit; }
 #lesson #exercise { font-weight: 700; }
-#lesson-tip { color: #cbd0df; margin: 0.8rem 0; font-size: 0.9rem; }
+#lesson-tip { color: #cbd0df; margin: 0; font-size: 0.9rem; }
 #lesson-count { background: #34394b; padding: 0.45rem 0.75rem; border-radius: 2rem; }
 #lesson-message { color: #bcec9e; margin-right: auto; font-weight: 600; }
 #lesson-message.mistake { color: #ffbc9c; }
@@ -1322,10 +1361,10 @@ p {
 #score {
   background: #faf8f2;
   border-radius: 0.7rem;
-  padding: 0.6rem;
-  margin-bottom: 0.8rem;
+  position: relative;
+  min-height: 8rem;
 }
-#score svg { display: block; width: 100%; max-height: 26svh; margin: auto; }
+#score svg { position: absolute; inset: 3%; width: 94%; height: 94%; }
 #score text { font: bold 38px Georgia, serif; fill: #232838; }
 .score-note { color: #232838; }
 .score-note rect { fill: transparent; }
@@ -1335,22 +1374,31 @@ p {
 .score-note.done { color: #247357; }
 .score-note.current { color: #3545b8; }
 .score-note.current rect { fill: #9eaaff55; stroke: #6c7ae1; }
-.studio[data-mode="learn"] .keyboard { min-width: 0; height: clamp(10rem, 28svh, 16rem); }
-.key[hidden] { display: none; }
 .key.target-key:not(.is-pressed) { background: #c4ceff; box-shadow: inset 0 0 0 3px #758aff; }
 .key.wrong-key { background: #ffbaa9; color: #391e17; }
+@media (max-width: 62rem) {
+  .studio:not([data-mode="compose"]) .keyboard {
+    height: clamp(11rem, 100svh - var(--desk-height) - 12rem, 25rem);
+  }
+}
 @media (max-width: 48rem) {
-  #lesson { padding-block: 0.5rem; margin-top: 0.5rem; }
-  #lesson-tip { margin-block: 0.5rem; }
+  .studio:not([data-mode="compose"]) { --desk-height: max(21rem, 43svh); }
 }
 @media (max-width: 38rem) {
-  #score svg { max-height: 32svh; }
-  .studio[data-mode="learn"] .keyboard { height: clamp(9.5rem, 20svh, 12rem); }
-  .studio[data-mode="learn"] .performance { margin-top: 0.5rem; padding: 0; }
-  #score { padding: 0.3rem; }
+  .studio:not([data-mode="compose"]) { --desk-height: clamp(25rem, 52svh, 30rem); }
+  .studio:not([data-mode="compose"]) .keyboard { height: clamp(10rem, 100svh - var(--desk-height) - 14rem, 18rem); }
+  #score { min-height: 11rem; }
   .lesson-controls label { margin-left: 0; }
+  #lesson :is(select, button), #lesson-count { padding: 0.4rem; }
   .lesson-controls, .lesson-feedback { font-size: 0.8rem; gap: 0.4rem; }
   #lesson-message { order: 1; flex-basis: 100%; }
   #lesson-count { margin-right: auto; }
-  #lesson-tip { font-size: 0.82rem; }
+  #lesson-tip { font-size: 0.8rem; }
+  #lesson-message { line-height: 1.4; }
+  .studio:not([data-mode="compose"]) .keyboard-scroll-help { font-size: 0.78rem; }
+}
+@media (max-width: 22rem) {
+  .studio:not([data-mode="compose"]) { --desk-height: 28rem; }
+  .lesson-controls { font-size: 0.75rem; }
+  #lesson-count { font-size: 0.75rem; }
 }

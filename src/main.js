@@ -5,6 +5,7 @@ import { createGuitarControls, guitarSounds } from './guitar-controls.js';
 import { defaultSettings, presetSettings, settings } from './resonance.js';
 import { setupCustomPresets } from './custom-presets.js';
 
+const studio = document.querySelector('.studio');
 const keyboard = document.querySelector('.keyboard');
 const pads = document.querySelector('.pads');
 const instrumentButtons = document.querySelectorAll('[data-instrument]');
@@ -169,6 +170,17 @@ function prepareSelectedInstrument() {
 
 prepareSelectedInstrument();
 
+const playedNotes = document.querySelector('#played-notes');
+
+function showPlayedNotes() {
+  if (studio.dataset.mode !== 'play' || isGuitar(instrument) || instrument === 'drums') return;
+  const names = Array.from(heldSounds.keys(), sound => {
+    const pitch = instrument === 'bass' ? bassPitch(sound) : sound;
+    return pitch.replace('#', '♯');
+  });
+  playedNotes.textContent = names.join(' · ');
+}
+
 function pressNote(input, note) {
   if (heldInputs.has(input)) return;
 
@@ -182,6 +194,7 @@ function pressNote(input, note) {
       if (sustained.has(note.sound)) finishNote(sustained.get(note.sound));
       active = { sound: note.sound, controls: new Set() };
       heldSounds.set(note.sound, active);
+      showPlayedNotes();
       practice.press(note.sound);
       recorder.noteOn(active, instrument);
       active.releaseSound = playSound(instrument, note.sound, reportAudioError);
@@ -204,6 +217,7 @@ function releaseNote(input) {
       if (spaceDown || latched) sustained.set(note.sound, active);
       else finishNote(active);
       heldSounds.delete(note.sound);
+      showPlayedNotes();
     }
   }
 }
@@ -329,7 +343,7 @@ window.addEventListener('keydown', (event) => {
 
   const controls = instrument === 'drums' ? padsByCode : keysByCode;
   const note = controls.get(event.code);
-  if (!note || note.button.hidden) return;
+  if (!note) return;
   event.preventDefault();
   if (!event.repeat) pressNote(event.code, note);
 });
@@ -355,12 +369,11 @@ for (const button of document.querySelectorAll('[data-panel]')) {
   });
 }
 
-const studio = document.querySelector('.studio');
 const composer = document.querySelector('.recording');
 const practice = setupPractice(keysByCode);
 const modeButtons = document.querySelectorAll('[data-mode-choice]');
 let previousInstrument;
-let previousScroll;
+let keyboardPositioned = false;
 
 for (const button of modeButtons) {
   button.onclick = () => {
@@ -368,31 +381,26 @@ for (const button of modeButtons) {
     if (studio.dataset.mode === mode) return;
     releaseAllNotes();
     if (!composer.hidden) recorder.leaveComposer();
-    const viewport = keyboard.parentElement;
     const leavingLesson = studio.dataset.mode === 'learn';
     if (leavingLesson) practice.close();
     if (mode === 'learn') {
       previousInstrument = instrument;
-      previousScroll = viewport.scrollLeft;
       selectInstrument('grand');
       practice.open();
-    }
-    // Limit the reading exercise to the octave shown on the staff.
-    if (mode === 'learn' || leavingLesson) {
-      const learning = mode === 'learn';
-      for (const { sound, button } of keysByCode.values()) {
-        button.hidden = learning && sound.endsWith('3');
-      }
-      keyboard.style.setProperty('--white-keys', learning ? 8 : whiteKeys);
-      keyboard.style.setProperty('--first-white', learning ? whiteKeys - 8 : 0);
     }
     studio.dataset.mode = mode;
     composer.hidden = mode !== 'compose';
     if (leavingLesson) {
       if (location.hash === '#learn') history.replaceState(null, '', location.pathname + location.search);
       selectInstrument(previousInstrument);
-      viewport.scrollLeft = previousScroll;
     }
+    const viewport = keyboard.parentElement;
+    if (!keyboardPositioned && viewport.clientWidth) {
+      // Start both modes with the exercise octave in view, then respect manual scrolling.
+      if (!viewport.scrollLeft) viewport.scrollLeft = viewport.scrollWidth - viewport.clientWidth;
+      keyboardPositioned = true;
+    }
+    keyboard.setAttribute('aria-describedby', (mode === 'learn' ? 'lesson-message' : 'play-help') + ' keyboard-scroll-help');
     for (const option of modeButtons) option.setAttribute('aria-pressed', String(button === option));
   };
 }

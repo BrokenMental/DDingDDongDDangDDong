@@ -112,41 +112,47 @@
           <ol class="track-list" aria-label="녹음 트랙"></ol>
         </fieldset>
       </section>
-      <section id="lesson" aria-label="피아노 악보 연습" hidden>
-        <div class="lesson-controls">
-          <select id="exercise" aria-label="연습 선택"></select>
-          <button type="button" id="listen">▶ 먼저 듣기</button>
-          <select id="lesson-speed" aria-label="시범 연주 속도">
-            <option value="60">느리게 · 60 BPM</option>
-            <option value="90" selected>보통 · 90 BPM</option>
-            <option value="120">빠르게 · 120 BPM</option>
-          </select>
-          <label><input type="checkbox" id="hints" checked /> 계이름·건반 힌트</label>
-        </div>
-        <p id="lesson-tip"></p>
-        <div id="score" role="img"></div>
-        <div class="lesson-feedback">
-          <span id="lesson-count"></span>
-          <span id="lesson-message" role="status"></span>
-          <button type="button" id="restart">처음부터</button>
-          <button type="button" id="next-lesson" hidden>다음 연습 →</button>
-        </div>
-      </section>
       <section class="performance" aria-label="악기 연주">
-        <div class="performance-heading">
-          <h2>악기 연주</h2>
-          <p id="play-help">화면에서 누르거나 표시된 컴퓨터 키로 연주하세요.</p>
-          <button id="pedal" type="button" aria-pressed="false" aria-keyshortcuts="Space">서스테인 · Space</button>
-          <button type="button" data-panel="sound-settings" aria-expanded="false" aria-controls="sound-settings">울림·프리셋</button>
-        </div>
-        <div class="instruments" role="group" aria-label="악기 선택">
-          <button type="button" data-instrument="grand" aria-pressed="true">그랜드 피아노</button>
-          <button type="button" data-instrument="piano" aria-pressed="false">전자 피아노</button>
-          <button type="button" data-instrument="synth" aria-pressed="false">신스</button>
-          <button type="button" data-instrument="bass" aria-pressed="false">신스 베이스</button>
-          <button type="button" data-instrument="acoustic" aria-pressed="false">통기타</button>
-          <button type="button" data-instrument="bass-guitar" aria-pressed="false">베이스 기타</button>
-          <button type="button" data-instrument="drums" aria-pressed="false">타악기</button>
+        <section id="lesson" aria-label="피아노 악보 연습" hidden>
+          <div class="lesson-controls">
+            <select id="exercise" aria-label="연습 선택"></select>
+            <button type="button" id="listen">▶ 먼저 듣기</button>
+            <select id="lesson-speed" aria-label="시범 연주 속도">
+              <option value="60">느리게 · 60 BPM</option>
+              <option value="90" selected>보통 · 90 BPM</option>
+              <option value="120">빠르게 · 120 BPM</option>
+            </select>
+            <label><input type="checkbox" id="hints" checked /> 계이름·건반 힌트</label>
+          </div>
+          <p id="lesson-tip"></p>
+          <div id="score" role="img"></div>
+          <div class="lesson-feedback">
+            <span id="lesson-count"></span>
+            <span id="lesson-message" role="status"></span>
+            <button type="button" id="restart">처음부터</button>
+            <button type="button" id="next-lesson" hidden>다음 연습 →</button>
+          </div>
+        </section>
+        <div class="play-tools">
+          <div class="performance-heading">
+            <h2>악기 연주</h2>
+            <p id="play-help">화면에서 누르거나 표시된 컴퓨터 키로 연주하세요.</p>
+            <button id="pedal" type="button" aria-pressed="false" aria-keyshortcuts="Space">서스테인 · Space</button>
+            <button type="button" data-panel="sound-settings" aria-expanded="false" aria-controls="sound-settings">울림·프리셋</button>
+          </div>
+          <div class="instruments" role="group" aria-label="악기 선택">
+            <button type="button" data-instrument="grand" aria-pressed="true">그랜드 피아노</button>
+            <button type="button" data-instrument="piano" aria-pressed="false">전자 피아노</button>
+            <button type="button" data-instrument="synth" aria-pressed="false">신스</button>
+            <button type="button" data-instrument="bass" aria-pressed="false">신스 베이스</button>
+            <button type="button" data-instrument="acoustic" aria-pressed="false">통기타</button>
+            <button type="button" data-instrument="bass-guitar" aria-pressed="false">베이스 기타</button>
+            <button type="button" data-instrument="drums" aria-pressed="false">타악기</button>
+          </div>
+          <div class="note-monitor">
+            <span>건반 음역</span><span>누른 건반</span>
+            <output id="played-notes" aria-live="off"></output>
+          </div>
         </div>
         <div id="sound-settings" class="resonance" hidden role="group" aria-label="악기별 울림">
           <div class="presets" role="group" aria-label="울림 프리셋">
