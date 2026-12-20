@@ -1,3 +1,4 @@
+import { tunings as guitarTunings } from './band.js';
 import { setupMidi } from './midi.js';
 import { setupPractice } from './practice.js';
 import { bassPitch, enableAudio, isGuitar, isSampledInstrument, playSound, prepareSampledInstrument, updateResonance } from './instruments.js';
@@ -49,11 +50,6 @@ const drumLayout = [
   { code: 'KeyD', sound: 'closedHat', name: '닫힌 하이햇' },
   { code: 'KeyF', sound: 'openHat', name: '열린 하이햇' },
 ];
-
-const guitarTunings = new Map([
-  ['acoustic', [40, 45, 50, 55, 59, 64]],
-  ['bass-guitar', [28, 33, 38, 43]],
-]);
 
 function getSounds(instrument) {
   if (instrument === 'drums') return drumLayout;
@@ -193,13 +189,13 @@ function pressNote(input, note, velocity) {
   if (note.inputs.size === 1) {
     note.button.classList.add('is-pressed');
     audioError.textContent = '';
+    practice.press(note.position ?? note.sound, velocity);
     let active = heldSounds.get(note.sound);
     if (!active) {
       if (sustained.has(note.sound)) finishNote(sustained.get(note.sound));
       active = { sound: note.sound, controls: new Set() };
       heldSounds.set(note.sound, active);
       showPlayedNotes();
-      practice.press(note.sound, velocity);
       recorder.noteOn(active, instrument);
       active.releaseSound = playSound(instrument, note.sound, reportAudioError, velocity ?? practice.velocity());
     }
@@ -216,9 +212,9 @@ function releaseNote(input) {
   if (note.inputs.size === 0) {
     note.button.classList.remove('is-pressed');
     const active = heldSounds.get(note.sound);
+    practice.release(note.position ?? note.sound);
     active.controls.delete(note);
     if (active.controls.size === 0) {
-      practice.release(note.sound);
       if (spaceDown || latched || midiPedal) sustained.set(note.sound, active);
       else finishNote(active);
       heldSounds.delete(note.sound);
@@ -376,7 +372,9 @@ for (const button of document.querySelectorAll('[data-panel]')) {
 }
 
 const composer = document.querySelector('.recording');
-const practice = setupPractice(keysByCode, releaseAllNotes);
+const practice = setupPractice(keysByCode, releaseAllNotes, {
+  select: selectInstrument, guitars, pads: padsByCode,
+});
 resetMidi = setupMidi({
   enableAudio,
   silence() {
@@ -408,7 +406,6 @@ for (const button of modeButtons) {
     if (leavingLesson) practice.close();
     if (mode === 'learn') {
       previousInstrument = instrument;
-      selectInstrument('grand');
       practice.open();
     }
     studio.dataset.mode = mode;

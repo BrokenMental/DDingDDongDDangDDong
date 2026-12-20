@@ -9,7 +9,7 @@ const stringInterval = 18;
 const ringDuration = 950;
 const lastFret = 5;
 
-function pitchName(midi) {
+export function pitchName(midi) {
   return `${pitchClasses[midi % 12]}${Math.floor(midi / 12) - 1}`;
 }
 
@@ -91,7 +91,7 @@ export function createGuitarControls(surface, tuning, pressNote, releaseNote) {
         string.muted = false;
         updateString(string);
       });
-      string.notes.push({ button, sound, inputs: new Set() });
+      string.notes.push({ button, sound, position: index + '/' + fret, inputs: new Set() });
       row.append(button);
     }
     row.append(mute);
@@ -211,6 +211,25 @@ export function createGuitarControls(surface, tuning, pressNote, releaseNote) {
   strings.forEach(updateString);
 
   return {
+    shape() {
+      return strings.map(s => s.muted ? -1 : s.selected);
+    },
+    setShape(shape) {
+      strings.forEach((s, i) => {
+        s.selected = Math.max(0, shape[i] ?? 0);
+        s.muted = shape[i] === -1;
+        updateString(s);
+      });
+    },
+    guide(tones = [], mute = []) {
+      strings.forEach((s, i) => {
+        s.mute.classList.toggle('target-key', mute.includes(i));
+        for (const note of s.notes) {
+          note.button.classList.toggle('target-key', tones.some(t => t.sound === note.position));
+        }
+        s.pickButton.classList.toggle('target-key', tones.some(t => t.string === i));
+      });
+    },
     handles(code) {
       return code === 'ArrowDown' || code === 'ArrowUp' || keyboardFrets.has(code) || stringKeys.includes(code);
     },

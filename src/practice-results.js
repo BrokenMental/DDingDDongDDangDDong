@@ -28,9 +28,11 @@ export function rhythmAttempt(notes) {
         miss(notes[0].page + Math.max(0, Math.floor(time / notes[0].pageLength)));
         return;
       }
-      const separate = expected.some(other => other.note === hit.note &&
+      const previous = hit.note.stroke && hit.note.tones[hit.note.tones.findIndex(t => t.sound === sound) - 1];
+      const separate = !hit.note.attackOnly && expected.some(other => other.note === hit.note &&
         other.start !== null && !pending.has(other.sound));
-      if (separate) {
+      if (separate || (previous && expected.some(other => other.note === hit.note &&
+          other.sound === previous.sound && other.start === null))) {
         mark(hit.note, '박');
         extra++;
         miss(hit.note.page);
@@ -38,7 +40,8 @@ export function rhythmAttempt(notes) {
       }
       if (hit.dynamic) hit.expressive = hit.dynamic === expression?.dynamic && hit.pedal === expression?.pedal;
       hit.start = time;
-      pending.set(sound, hit);
+      if (hit.note.attackOnly) hit.lengthOK = true;
+      else pending.set(sound, hit);
     },
     release(sound, time) {
       const hit = pending.get(sound);

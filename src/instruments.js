@@ -213,13 +213,16 @@ export async function prepareSampledInstrument(instrument) {
 
 export function playSound(instrument, sound, onError, velocity = 1) {
   let released = false;
+  const pressedAt = performance.now();
   let stop;
 
   // Resume from the input event so the browser treats it as user-initiated audio.
   async function begin() {
     const context = await enableAudio();
     const sampler = isSampledInstrument(instrument) ? await prepareSampledInstrument(instrument) : undefined;
-    if (released) return;
+    // A quick tap can end while the first audio context is resuming.
+    // Drums are one-shot sounds. Drop stale hits after a long resume.
+    if (released && (instrument !== 'drums' || performance.now() - pressedAt > 150)) return;
 
     const instruments = live(context);
     if (instrument === 'drums') {

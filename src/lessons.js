@@ -293,8 +293,9 @@ export function phrase(lesson) {
 
 export function demonstration(notes, bpm) {
   const seconds = 60 / bpm / notes[0].pulse;
-  const events = notes.flatMap(({ tones, beat }) => tones.map(({ sound, beats, dynamic, pedal, slur, legato }) => ({
-    instrument: 'grand', sound, start: beat * seconds, duration: (pedal ? 4 - beat % 4 : beats + (slur || legato ? 0.05 : 0)) * seconds,
+  const events = notes.flatMap(({ tones, beat, stroke }) => tones.map(({ sound, beats, dynamic, pedal, slur, legato, instrument = 'grand', pitch }, index) => ({
+    instrument, sound: pitch ?? sound, start: beat * seconds + (stroke ? index * 0.018 : 0),
+    duration: pitch ? Math.min(0.95, beats * seconds - (stroke ? index * 0.018 : 0)) : (pedal ? 4 - beat % 4 : beats + (slur || legato ? 0.05 : 0)) * seconds,
     velocity: dynamic === 'p' ? 0.42 : 1,
   })));
   const last = notes.at(-1);

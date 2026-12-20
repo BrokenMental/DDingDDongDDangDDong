@@ -117,8 +117,9 @@
               <ol class="track-list" aria-label="녹음 트랙"></ol>
             </fieldset>
           </section>
-          <section id="lesson" aria-label="피아노 악보 연습" hidden>
+          <section id="lesson" aria-label="악기별 악보 연습" hidden>
             <div class="lesson-controls">
+              <select id="course" aria-label="학습 악기"></select>
               <select id="exercise" aria-label="연습 선택"></select>
               <select id="lesson-range" aria-label="연습 범위" hidden></select>
               <button type="button" id="open-sheet" aria-haspopup="dialog" hidden>전체 악보</button>
@@ -146,7 +147,7 @@
                 <option value="right">오른손</option>
                 <option value="left">왼손</option>
               </select>
-              <label id="backing-label" hidden><input id="backing" type="checkbox" checked /> 도전 반주</label>
+              <label id="backing-label" hidden><input id="backing" type="checkbox" checked /> <span id="backing-name">도전 반주</span></label>
             </div>
             <div id="score" role="img"></div>
             <div class="lesson-feedback">
@@ -319,6 +320,8 @@
         <h2 id="journal-title">성장 기록</h2>
         <button type="button" id="close-journal">닫기</button>
       </header>
+      <h3>악기별 완주 · 이어서 연습</h3>
+      <div id="course-progress"></div>
       <div class="diary-navigation">
         <button id="week-prev" type="button">← 이전 7일</button>
         <button id="week-next" type="button">다음 7일 →</button>

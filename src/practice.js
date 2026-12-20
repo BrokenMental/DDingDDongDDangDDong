@@ -2,12 +2,18 @@ import { meterInfo, phrase, demonstration, scorePages, practiceRange } from './l
 import { rhythmAttempt, loadProgress, saveProgress, points, addScore, readHistory } from './practice-results.js';
 import { playRecording, enableAudio, startClicks } from './instruments.js';
 
-import { studies as builtIn, handPart, createDiary, renderDiary } from './study.js';
+import { studies, handPart, createDiary, renderDiary } from './study.js';
 import { setupClassics, paintMarks, moveCursor } from './study-view.js';
 import { scoreMarkup } from './score.js';
 import { saveReading, setupLibrary } from './score-library.js';
 
-export function setupPractice(keys, releaseAllNotes) {
+import { bandLessons, courseNames, ensembleClip } from './band.js';
+
+const builtIn = [...studies, ...bandLessons];
+const instrumentOf = lesson => lesson.instrument ?? 'grand';
+const courseNumber = i => i < studies.length ? i + 1 : (i - studies.length) % 5 + 1;
+
+export function setupPractice(keys, releaseAllNotes, surfaces) {
   const lessons = [...builtIn];
   let meter;
   let importedRecord;
@@ -15,6 +21,35 @@ export function setupPractice(keys, releaseAllNotes) {
   const field = id => document.getElementById(id);
   const lesson = field('lesson');
   const exercise = field('exercise');
+  const course = field('course');
+  const originalShapes = new Map();
+  const pads = Array.from(surfaces.pads.values());
+  for (const [instrument, label] of Object.entries(courseNames)) course.add(new Option(label, instrument));
+  function clearGuide() {
+    for (const guitar of surfaces.guitars.values()) guitar.guide();
+    for (const pad of pads) pad.button.classList.remove('target-key', 'wrong-key');
+  }
+  function updateGuide(target, wrong) {
+    const guitar = surfaces.guitars.get(course.value);
+    const shown = hints.checked && target;
+    if (guitar) {
+      const mute = shown && target.shape ? target.shape.flatMap((f, i) => f < 0 ? [i] : []) : [];
+      guitar.guide(shown ? target.tones : [], mute);
+    }
+    if (course.value === 'drums') {
+      for (const { button, sound } of pads) {
+        button.classList.toggle('target-key', Boolean(shown && target.tones.some(t => t.sound === sound)));
+        button.classList.toggle('wrong-key', wrong === sound);
+      }
+    }
+  }
+  function selectSurface() {
+    clearGuide();
+    surfaces.select(course.value);
+    for (let i = 0; i < exercise.options.length; i++) {
+      exercise.options[i].hidden = instrumentOf(lessons[i]) !== course.value;
+    }
+  }
   const range = field('lesson-range');
   const sheet = field('sheet');
   const overview = field('open-sheet');
@@ -102,7 +137,7 @@ export function setupPractice(keys, releaseAllNotes) {
     const last = page === pages.length - 1 && (half !== 0 || bars % 2 === 1);
     const split = narrow.matches;
     score.innerHTML = scoreMarkup(visible, last, split, selected);
-    score.setAttribute('aria-label', (selected.grandStaff ? '높은음자리표와 낮은음자리표' : '높은음자리표') + ' ' + (selected.meter || '4/4') + '박자, ' +
+    score.setAttribute('aria-label', (selected.instrument ? courseNames[selected.instrument] : selected.grandStaff ? '높은음자리표와 낮은음자리표' : '높은음자리표') + ' ' + (selected.meter || '4/4') + '박자, ' +
       visible.map(note => (note.tones.map(t => t.name + ' ' + durationLabel(t.beats)).join('와 ') || '쉼')).join(', '));
   }
 
@@ -132,6 +167,7 @@ export function setupPractice(keys, releaseAllNotes) {
       button.classList.toggle('target-key', hints.checked && !showingResult && target?.tones.some(t => t.sound === pitch));
       button.classList.toggle('wrong-key', pitch === wrong);
     }
+    updateGuide(showingResult ? null : target, wrong);
     const bars = half >= 0 ? (firstBar + 2 * page + half) + '마디 · ' : pages.length > 1 ? barLabel(page) + ' · ' : '';
     if (!playback && !attempt) {
       const completed = notes[position - 1]?.count ?? 0;
@@ -143,20 +179,23 @@ export function setupPractice(keys, releaseAllNotes) {
       .sort((a, b) => record.errors[b] - record.errors[a])[0];
     review.hidden = Boolean(playback || attempt || (weakPage === undefined && !repeating));
     review.textContent = repeating ? '반복 끝내기' : weakPage === undefined ? '' : barLabel(weakPage) + ' 반복';
-    next.hidden = Boolean(playback || attempt || solo() || (target && !result?.perfect) || (!partial && exercise.selectedIndex === lessons.length - 1));
+    const following = lessons[exercise.selectedIndex + 1];
+    const last = !following || instrumentOf(following) !== course.value;
+    next.hidden = Boolean(playback || attempt || solo() || (target && !result?.perfect) || (!partial && last));
     next.textContent = partial ? '전체 연습 →' : '다음 연습 →';
     message.classList.toggle('mistake', Boolean(wrong));
     if (showingResult) {
       field('lesson-count').textContent = (solo() ? '한 손 ' : partial ? '구간 ' : '') + result.score + '점' +
         (partial || solo() ? '' : ' · 최고 ' + record.best.score + '점');
       const { timing, length, total, extra } = result;
-      message.textContent = '박자 ' + timing + '/' + total + ' · 길이 ' + length + '/' + total +
+      message.textContent = (selected.attackOnly ? '타격 ' : '박자 ') + timing + '/' + total +
+        (selected.attackOnly ? '' : ' · 길이 ' + length + '/' + total) +
         (result.expression === undefined ? '' : ' · 표현 ' + result.expression + '/' + total) +
         (extra ? ' · 추가 입력 ' + extra : '') + (result.perfect ? ' · 성공!' : ' · 다시 도전해 보세요.');
       return;
     }
     if (attempt) {
-      message.textContent = selected.expression ? '누르는 순간의 강약과 페달도 채점합니다.' : '박자에 맞춰 누르고 음표 길이만큼 유지하세요.';
+      message.textContent = selected.attackOnly ? '악보에 맞춰 소리를 내세요. 시작 시점을 채점합니다.' : selected.expression ? '누르는 순간의 강약과 페달도 채점합니다.' : '박자에 맞춰 누르고 음표 길이만큼 유지하세요.';
       return;
     }
     if (!target) {
@@ -177,6 +216,14 @@ export function setupPractice(keys, releaseAllNotes) {
       return;
     }
     const pause = !playback && notes[current - 1]?.sound === null ? durationLabel(notes[current - 1].beats) + ' 쉬고 ' : '';
+    if (selected.attackOnly) {
+      const detail = target.stroke ?
+        target.chord + ' ' + target.stroke + ' · 6→1번 줄 ' + target.shape.map(f => f < 0 ? '×' : f).join(' ') :
+        target.tones.map(t => t.name + ' (' + t.key + ')').join(' + ');
+      message.textContent = (wrong ? '다시 시도하세요. ' : '') + (hints.checked ? detail : '표시된 위치') +
+        ' · ' + durationLabel(target.beats);
+      return;
+    }
     const hint = hints.checked ? target.tones.map(t => t.name + ' (' + controls.get(t.sound).key + ') ' + durationLabel(t.beats)).join(' + ') : '표시된 음';
     message.textContent = (wrong ? '방금 친 음은 ' + wrong.replace('#', '♯') + '예요. 다시 도전! ' : '') + pause + hint;
   }
@@ -190,9 +237,10 @@ export function setupPractice(keys, releaseAllNotes) {
     if (selected.imported) importedRecord = record;
     else {
       progress.index = i;
+      progress.courses = { ...progress.courses, [course.value]: i };
       progress.records[i] = record;
     }
-    exercise.options[i].text = (record.done ? '✓ ' : '') + (selected.imported ? '내 악보 · ' : (i + 1) + '. ') + selected.title;
+    exercise.options[i].text = (record.done ? '✓ ' : '') + (selected.imported ? '내 악보 · ' : courseNumber(i) + '. ') + selected.title;
     if (!saveReading(selected, record) || (!selected.imported && !saveProgress(progress))) field('lesson-tip').textContent = '저장 공간을 사용할 수 없어 이 창에서만 진도가 유지됩니다.';
   }
 
@@ -246,10 +294,15 @@ export function setupPractice(keys, releaseAllNotes) {
 
   function chooseLesson() {
     repeating = false;
+    releaseAllNotes();
     selected = lessons[exercise.selectedIndex];
+    course.value = instrumentOf(selected);
+    selectSurface();
+    surfaces.guitars.get(course.value)?.setShape([]);
     hand.value = 'both';
     hand.hidden = !selected.grandStaff;
-    field('backing-label').hidden = true;
+    field('backing-label').hidden = !selected.finale;
+    field('backing-name').textContent = selected.finale ? '합주 반주' : '도전 반주';
     const saved = recordAt(exercise.selectedIndex);
     dynamic.hidden = pedal.hidden = !selected.expression;
     if (expression().dynamic === 'f') dynamic.click();
@@ -274,7 +327,7 @@ export function setupPractice(keys, releaseAllNotes) {
     restart(true);
   }
 
-  lessons.forEach(({ title }, index) => exercise.add(new Option((progress.records[index]?.done === true ? '✓ ' : '') + (index + 1) + '. ' + title, index)));
+  lessons.forEach(({ title }, index) => exercise.add(new Option((progress.records[index]?.done === true ? '✓ ' : '') + courseNumber(index) + '. ' + title, index)));
   if (progress.index >= 0 && progress.index < lessons.length) exercise.selectedIndex = progress.index;
   const restoreLibrary = setupLibrary({
     stop, current: () => selected,
@@ -321,6 +374,13 @@ export function setupPractice(keys, releaseAllNotes) {
   field('backing').onchange = () => {
     field('backing').blur();
     if (attempt) stop();
+  };
+  course.onchange = () => {
+    course.blur();
+    const saved = progress.courses?.[course.value];
+    exercise.selectedIndex = Number.isInteger(saved) && builtIn[saved] && instrumentOf(builtIn[saved]) === course.value ?
+      saved : lessons.findIndex(l => instrumentOf(l) === course.value);
+    chooseLesson();
   };
   exercise.onchange = () => {
     exercise.blur();
@@ -388,7 +448,8 @@ export function setupPractice(keys, releaseAllNotes) {
     if (playback) return stop();
     endPreview();
     const bpm = Number(speed.value);
-    const clip = demonstration(fullNotes, bpm);
+    const clip = selected.finale ? ensembleClip(course.value, Number(range.value), bpm, false) :
+      demonstration(fullNotes, bpm);
     playing = 0;
     field('lesson-count').textContent = '시범 준비 중';
     speed.disabled = true;
@@ -459,9 +520,22 @@ export function setupPractice(keys, releaseAllNotes) {
   field('scores').onclick = () => {
     stop();
     showWeek(0);
-    journalLesson.replaceChildren(...lessons.map(({ title }, i) => {
+    field('course-progress').replaceChildren(...Object.entries(courseNames).map(([instrument, label]) => {
+      const indices = builtIn.map((_, i) => i).filter(i => instrumentOf(builtIn[i]) === instrument);
+      const done = indices.filter(i => progress.records[i]?.done).length;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = label + ' ' + done + '/' + indices.length;
+      button.onclick = () => {
+        journal.close();
+        course.value = instrument;
+        course.onchange();
+      };
+      return button;
+    }));
+    journalLesson.replaceChildren(...lessons.map(({ title, instrument }, i) => {
       const { best } = readHistory(recordAt(i));
-      return new Option((lessons[i].imported ? '내 악보 · ' : (i + 1) + '. ') + title + (best ? ' · ' + best.score + '점' : ''), i);
+      return new Option((lessons[i].imported ? '내 악보 · ' : (instrument ? courseNames[instrument] + ' ' : '') + courseNumber(i) + '. ') + title + (best ? ' · ' + best.score + '점' : ''), i);
     }));
     journalLesson.selectedIndex = exercise.selectedIndex;
     showHistory();
@@ -544,9 +618,11 @@ export function setupPractice(keys, releaseAllNotes) {
       message.textContent = '박자 도전을 시작하지 못했습니다. 다시 시도하세요.';
     }
     try {
-      if (solo() && field('backing').checked) {
-        const other = handPart(fullNotes, hand.value === 'left' ? 'right' : 'left');
-        run.backing = playRecording(demonstration(other, Number(speed.value)), {
+      if ((solo() || selected.finale) && field('backing').checked) {
+        const bpm = Number(speed.value);
+        const clip = selected.finale ? ensembleClip(course.value, Number(range.value), bpm, true) :
+          demonstration(handPart(fullNotes, hand.value === 'left' ? 'right' : 'left'), bpm);
+        run.backing = playRecording(clip, {
           voice: '', lead, rate: 1, loop: false,
           onStart(_, context, startAt) { begin(context, startAt - lead); },
         }, () => {}, failed);
@@ -567,10 +643,13 @@ export function setupPractice(keys, releaseAllNotes) {
       if (playback || attempt) stop();
     },
     open() {
+      for (const [name, guitar] of surfaces.guitars) originalShapes.set(name, guitar.shape());
       lesson.hidden = false;
       restoreLibrary();
       if (!notes) chooseLesson();
       else {
+        selectSurface();
+        surfaces.guitars.get(course.value)?.setShape([]);
         displayedPage = undefined;
         render();
       }
@@ -578,13 +657,15 @@ export function setupPractice(keys, releaseAllNotes) {
     close() {
       endPreview();
       lesson.hidden = true;
+      clearGuide();
+      for (const [name, shape] of originalShapes) surfaces.guitars.get(name).setShape(shape);
       for (const { button } of controls.values()) button.classList.remove('target-key', 'wrong-key');
     },
     velocity() {
       return !lesson.hidden && selected?.expression && expression().dynamic === 'p' ? 0.42 : 1;
     },
     release(sound) {
-      held.delete(sound);
+      if (!selected?.attackOnly) held.delete(sound);
       if (heldDuringStudy.delete(sound)) diary.update('release');
       if (attempt?.clock) attempt.grade.release(sound, attempt.clock());
     },
@@ -600,7 +681,9 @@ export function setupPractice(keys, releaseAllNotes) {
       }
       const target = notes[position];
       if (!target) return;
-      if (!target.tones.some(t => t.sound === sound)) {
+      const badStroke = target.stroke && target.tones[held.size]?.sound !== sound;
+      if (badStroke || !target.tones.some(t => t.sound === sound)) {
+        if (target.stroke) held.clear();
         marks.set(target.beat, new Set(['음']));
         misses++;
         record.errors[target.page] = (record.errors[target.page] ?? 0) + 1;
@@ -622,7 +705,12 @@ export function setupPractice(keys, releaseAllNotes) {
         }
       }
       held.add(sound);
-      if (!target.tones.every(t => held.has(t.sound))) return;
+      if (!target.tones.every(t => held.has(t.sound))) {
+        if (selected.instrument === 'drums') {
+          updateGuide({ tones: target.tones.filter(t => !held.has(t.sound)) });
+        }
+        return;
+      }
       held.clear();
       position++;
       while (notes[position]?.sound === null) position++;
