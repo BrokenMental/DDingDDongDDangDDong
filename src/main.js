@@ -1,5 +1,6 @@
+import { setupMidi } from './midi.js';
 import { setupPractice } from './practice.js';
-import { bassPitch, isGuitar, isSampledInstrument, playSound, prepareSampledInstrument, updateResonance } from './instruments.js';
+import { bassPitch, enableAudio, isGuitar, isSampledInstrument, playSound, prepareSampledInstrument, updateResonance } from './instruments.js';
 import { setupRecording } from './recording.js';
 import { createGuitarControls, guitarSounds } from './guitar-controls.js';
 import { defaultSettings, presetSettings, settings } from './resonance.js';
@@ -79,6 +80,8 @@ const pedal = document.querySelector('#pedal');
 const sustained = new Map();
 let spaceDown = false;
 let latched = false;
+let midiPedal = false;
+let resetMidi;
 
 function renderResonance() {
   const current = settings[instrument];
@@ -138,9 +141,9 @@ function finishNote(active) {
 }
 
 function updatePedal() {
-  pedal.setAttribute('aria-pressed', String(spaceDown || latched));
-  document.getElementById('lesson-pedal').setAttribute('aria-pressed', String(spaceDown || latched));
-  if (!spaceDown && !latched) {
+  pedal.setAttribute('aria-pressed', String(spaceDown || latched || midiPedal));
+  document.getElementById('lesson-pedal').setAttribute('aria-pressed', String(spaceDown || latched || midiPedal));
+  if (!spaceDown && !latched && !midiPedal) {
     for (const active of sustained.values()) finishNote(active);
   }
 }
@@ -182,7 +185,7 @@ function showPlayedNotes() {
   playedNotes.textContent = names.join(' · ');
 }
 
-function pressNote(input, note) {
+function pressNote(input, note, velocity) {
   if (heldInputs.has(input)) return;
 
   heldInputs.set(input, note);
@@ -196,9 +199,9 @@ function pressNote(input, note) {
       active = { sound: note.sound, controls: new Set() };
       heldSounds.set(note.sound, active);
       showPlayedNotes();
-      practice.press(note.sound);
+      practice.press(note.sound, velocity);
       recorder.noteOn(active, instrument);
-      active.releaseSound = playSound(instrument, note.sound, reportAudioError, practice.velocity());
+      active.releaseSound = playSound(instrument, note.sound, reportAudioError, velocity ?? practice.velocity());
     }
     active.controls.add(note);
   }
@@ -216,7 +219,7 @@ function releaseNote(input) {
     active.controls.delete(note);
     if (active.controls.size === 0) {
       practice.release(note.sound);
-      if (spaceDown || latched) sustained.set(note.sound, active);
+      if (spaceDown || latched || midiPedal) sustained.set(note.sound, active);
       else finishNote(active);
       heldSounds.delete(note.sound);
       showPlayedNotes();
@@ -225,7 +228,8 @@ function releaseNote(input) {
 }
 
 function releaseAllNotes() {
-  latched = spaceDown = false;
+  resetMidi?.();
+  latched = spaceDown = midiPedal = false;
   updatePedal();
   guitars.get(instrument)?.cancel();
   for (const input of heldInputs.keys()) releaseNote(input);
@@ -373,6 +377,21 @@ for (const button of document.querySelectorAll('[data-panel]')) {
 
 const composer = document.querySelector('.recording');
 const practice = setupPractice(keysByCode, releaseAllNotes);
+resetMidi = setupMidi({
+  enableAudio,
+  silence() {
+    practice.pause();
+    releaseAllNotes();
+  },
+  enabled: () => !document.hidden && document.hasFocus() && !document.querySelector('dialog[open]') &&
+    instrument !== 'drums' && !isGuitar(instrument),
+  press: (id, midi, velocity) => pressNote(id, keysByCode.get(layout[midi - 48].code), velocity),
+  release: releaseNote,
+  pedal(down) {
+    midiPedal = down;
+    updatePedal();
+  },
+});
 const modeButtons = document.querySelectorAll('[data-mode-choice]');
 let previousInstrument;
 // Start on the lesson octave once. Mode changes keep the current horizontal position.

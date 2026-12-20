@@ -20,7 +20,7 @@ function noteSymbol(note, split, bass = false) {
   const y = (bass ? 14 : 110) - step * 8;
   const stem = step < (bass ? -6 : 6) ? 'M9 0v-50' : 'M-9 0v50';
   const width = beats === 4 ? 12 : 9;
-  const ledger = bass || step === null || step > 0 ? '' :
+  const ledger = bass && step === 0 ? '<path d="M-17 14H17" stroke="currentColor" stroke-width="1.8"/>' : bass || step === null || step > 0 ? '' :
     '<path d="M-17 110H17' + (step <= -2 ? ' M-17 126H17' : '') + '" stroke="currentColor" stroke-width="1.8"/>';
   const rest = beats === 4 || beats === 2 ?
     '<rect x="-10" y="' + (beats === 4 ? 46 : 54) + '" width="20" height="8" style="fill:currentColor;stroke:none"/>' :
@@ -29,7 +29,7 @@ function noteSymbol(note, split, bass = false) {
     <g transform="translate(0 ${y})">
       ${alteration(mark, -23, 0)}
       ${beats !== 4 ? '<path d="' + stem + '" stroke="currentColor" stroke-width="2"/>' : ''}
-      ${beats <= 0.5 ? '<path transform="rotate(' + (step < 6 ? 0 : 180) + ')" d="M8 -50Q24 -39 18 -23Q19 -35 8 -40Z" fill="currentColor"/>' : ''}
+      ${beats <= 0.5 ? '<path transform="rotate(' + (step < (bass ? -6 : 6) ? 0 : 180) + ')" d="M8 -50Q24 -39 18 -23Q19 -35 8 -40Z" fill="currentColor"/>' : ''}
       <ellipse rx="${width}" ry="6.6" transform="rotate(-20)" fill="currentColor" stroke="currentColor" stroke-width="2"/>
       ${chord ? '<ellipse cy="-16" rx="9" ry="6.6" fill="currentColor"/><ellipse cy="-16" rx="7" ry="3.5" class="hollow"/>' : ''}
       ${beats === 1.5 || beats === 3 ? '<circle cx="16" cy="' + (step % 2 ? 0 : -7) + '" r="3" fill="currentColor"/>' : ''}
@@ -56,7 +56,7 @@ function staff(width, last, second, bass = false, signature, meter = '4/4') {
     ${bass ? '<path d="M18 46C19 21 59 26 47 56Q42 71 17 82Q44 63 39 42Q31 23 18 46Z" fill="#232838"/><circle cx="23" cy="46" r="6"/><circle cx="54" cy="38" r="3"/><circle cx="54" cy="54" r="3"/>' : `<path d="M39 87C16 75 48 51 55 74C64 101 16 105 17 74C18 51 61 34 42 6C21 21 51 94 46 111C43 122 28 119 29 110"
       fill="none" stroke="#232838" stroke-width="4.3" stroke-linecap="round"/>
     <circle cx="31" cy="110" r="5" fill="#232838"/>`}
-    <g color="#232838">${alteration(signature, 68, signature === '♯' ? 30 : 62)}</g>
+    <g color="#232838">${alteration(signature, 68, (signature === '♯' ? 30 : 62) + (bass ? 16 : 0))}</g>
     ${second ? '' : `<g transform="translate(${signature ? 16 : 0} 0)"><text x="68" y="60">${meter[0]}</text><text x="68" y="92">${meter[2]}</text></g>`}
   </g>`;
 }
@@ -71,11 +71,14 @@ export function scoreMarkup(visible, last, split, { grandStaff: grand, signature
   return `<svg viewBox="0 0 ${width} ${grand ? 342 : split ? 348 : 174}" aria-hidden="true">
     ${staff(width - 6, !split && last, false, false, signature, meter)}
     ${split ? staff(width - 6, last, true, false, signature, meter) : ''}
-    ${grand ? '<path d="M8 30V262 M398 30V262 M702 30V262" stroke="#313947" stroke-width="2"/><g transform="translate(0 168)">' + staff(width - 6, last, false, true, undefined, meter) + '</g>' : ''}
+    ${grand ? '<path d="M8 30V262 M398 30V262 ' + (single ? '' : 'M702 30V262') + '" stroke="#313947" stroke-width="2"/><g transform="translate(0 168)">' + staff(width - 6, last, false, true, signature, meter) + '</g>' : ''}
     ${visible.map((note, index) => {
-      const symbols = grand ? note.tones.map((tone, i) =>
-        `<g data-tone="${i}" transform="translate(0 ${tone.bass ? 168 : 0})">${noteSymbol({ ...tone, beat: note.beat, pageLength: note.pageLength, tones: [] }, false, tone.bass)}</g>`
-      ).join('') : noteSymbol(note, split);
+      const symbols = grand || note.rests ? [...note.tones, ...(note.rests ?? [])].map((tone, i) => {
+        const peers = note.tones.filter(t => t.bass === tone.bass);
+        const name = peers.length > 1 ? (tone === peers[0] ? peers.map(t => t.name.replace('낮은 ', '')).join('·') : '') : tone.name;
+        const symbol = noteSymbol({ ...tone, name, beat: note.beat, pageLength: note.pageLength, tones: [] }, split, tone.bass);
+        return `<g data-tone="${i}" transform="translate(0 ${tone.bass ? 168 : 0})">${symbol}</g>`;
+      }).join('') : noteSymbol(note, split);
       return `<g data-attack="${index}">${symbols}</g>`;
     }).join('')}
   </svg>`;

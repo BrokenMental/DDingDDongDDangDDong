@@ -34,7 +34,7 @@ option { background: #19213e; color: var(--text); }
 :where(button, select, input) { accent-color: var(--accent); }
 :where(button, select):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-.performance, #song-manager, #piano-roll, #journal, #sheet {
+.performance, #song-manager, #piano-roll, #journal, #sheet, #midi-dialog, #score-library {
   box-shadow: var(--rim);
   -webkit-backdrop-filter: blur(24px) saturate(125%);
   backdrop-filter: blur(24px) saturate(125%);
@@ -45,7 +45,7 @@ dialog::backdrop { backdrop-filter: blur(9px); }
 }
 @media (prefers-reduced-transparency: reduce) {
   :root { --glass: #192340; --well: #111831; --control: #303b60; }
-  .performance, #song-manager, #piano-roll, #journal, #sheet, dialog::backdrop { backdrop-filter: none; }
+  .performance, #song-manager, #piano-roll, #journal, #sheet, #midi-dialog, #score-library, dialog::backdrop { backdrop-filter: none; }
 }
 
 body {
@@ -1494,7 +1494,7 @@ p {
   }
 }
 
-:is(#sheet, #journal) {
+:is(#sheet, #journal, #score-library, #midi-dialog) {
   box-sizing: border-box;
   width: min(72rem, 96vw);
   max-height: 92svh;
@@ -1504,12 +1504,12 @@ p {
   border: 1px solid var(--line);
   border-radius: 1rem;
 }
-:is(#sheet, #journal)::backdrop { background: #070c22a8; }
-:is(#sheet, #journal) header { display: flex; justify-content: space-between; align-items: center; }
-:is(#sheet, #journal) h2 { margin: 0; font-size: 1.1rem; }
-:is(#sheet, #journal) p { margin: 0.5rem 0 1rem; color: var(--muted); font-size: 0.9rem; }
+:is(#sheet, #journal, #score-library, #midi-dialog)::backdrop { background: #070c22a8; }
+:is(#sheet, #journal, #score-library, #midi-dialog) header { display: flex; justify-content: space-between; align-items: center; }
+:is(#sheet, #journal, #score-library, #midi-dialog) h2 { margin: 0; font-size: 1.1rem; }
+:is(#sheet, #journal, #score-library, #midi-dialog) p { margin: 0.5rem 0 1rem; color: var(--muted); font-size: 0.9rem; }
 #sheet-pages { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 0.75rem; }
-:is(#sheet, #journal) button {
+:is(#sheet, #journal, #score-library, #midi-dialog) button {
   color: var(--text);
   font: inherit;
   font-size: 0.85rem;
@@ -1520,10 +1520,10 @@ p {
   text-align: left;
   cursor: pointer;
 }
-:is(#sheet, #journal) button:is(:hover, [aria-current]) { background: #95baff33; border-color: var(--accent); }
-:is(#sheet, #journal) svg { display: block; width: 100%; max-height: 16svh; margin-top: 0.4rem; border-radius: 0.4rem; background: #f2f5ff; }
+:is(#sheet, #journal, #score-library, #midi-dialog) button:is(:hover, [aria-current]) { background: #95baff33; border-color: var(--accent); }
+:is(#sheet, #journal, #score-library, #midi-dialog) svg { display: block; width: 100%; max-height: 16svh; margin-top: 0.4rem; border-radius: 0.4rem; background: #f2f5ff; }
 
-#challenge, #review, #scores, #dynamic, #lesson-pedal, #import-score {
+#challenge, #review, #scores, #dynamic, #lesson-pedal, #library-open {
   background: #a2b6ff24;
   color: #dce3ff;
 }
@@ -1543,8 +1543,8 @@ p {
   #score.grand { min-height: 22svh; }
 }
 
-#journal { width: min(34rem, 95vw); }
-#journal-lesson {
+#journal, #score-library, #midi-dialog { width: min(34rem, 95vw); }
+#journal-lesson, #midi-devices {
   width: 100%;
   padding: 0.6rem;
   background: var(--control);
@@ -1574,3 +1574,25 @@ p {
 }
 #lesson #exercise { max-width: min(100%, 16rem); }
 #lesson .lesson-controls { gap: 0.4rem; }
+
+#library-list > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+#library-list button { overflow-wrap: anywhere; }
+#library-list small { display: block; color: var(--muted); margin-top: 0.3rem; }
+#score-library #import-score, #midi-dialog #midi-connect { color: #141938; background: var(--accent); }
+#score.zoomed { min-height: var(--reading-height); }
+#score.zoomed svg { width: 96%; left: 2%; }
+#score.reduced svg { inset: 12%; width: 76%; height: 76%; }
+@media (max-width: 36rem) {
+  .song-bar .modes button { padding-inline: 0.3rem; font-size: 0.8rem; }
+}
+
+@media (max-width: 22rem) {
+  #lesson .lesson-controls { gap: 0.25rem; }
+  #lesson .lesson-controls :is(select, button) { padding: 0.35rem 0.25rem; }
+  #lesson .lesson-controls #exercise { max-width: 10.5rem; }
+}

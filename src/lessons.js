@@ -252,6 +252,7 @@ export const lessons = [
 ];
 
 export function phrase(lesson) {
+  if (lesson.timeline) return lesson.timeline;
   const { bar, pulse, pageLength } = meterInfo(lesson.meter);
   // Merge attacks, keeping each hand's sustain independent of the next attack.
   const attacks = new Map();
