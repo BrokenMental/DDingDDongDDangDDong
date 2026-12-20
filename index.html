@@ -9,11 +9,16 @@
     <script type="module" src="/src/main.js"></script>
   </head>
   <body>
-    <main class="studio">
+    <main class="studio" data-mode="compose">
       <header class="song-bar">
         <h1><svg aria-hidden="true" width="28" height="28" viewBox="0 0 28 28">
           <path d="M4 12v4m5-9v14m5-18v22m5-16v10m5-8v6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
         </svg>DDing<span>DDong</span>DDang<span>DDong</span></h1>
+        <div class="modes" role="group" aria-label="작업 모드">
+          <button type="button" data-mode-choice="play" aria-pressed="false">연주</button>
+          <button type="button" data-mode-choice="compose" aria-pressed="true">작곡</button>
+          <button type="button" data-mode-choice="learn" aria-pressed="false">악보 연습</button>
+        </div>
         <select id="song-list" aria-label="저장한 곡"></select>
         <button type="button" id="manage-songs" aria-haspopup="dialog">곡 관리</button>
         <div class="history">
@@ -106,6 +111,26 @@
           </div>
           <ol class="track-list" aria-label="녹음 트랙"></ol>
         </fieldset>
+      </section>
+      <section id="lesson" aria-label="피아노 악보 연습" hidden>
+        <div class="lesson-controls">
+          <select id="exercise" aria-label="연습 선택"></select>
+          <button type="button" id="listen">▶ 먼저 듣기</button>
+          <select id="lesson-speed" aria-label="시범 연주 속도">
+            <option value="60">느리게 · 60 BPM</option>
+            <option value="90" selected>보통 · 90 BPM</option>
+            <option value="120">빠르게 · 120 BPM</option>
+          </select>
+          <label><input type="checkbox" id="hints" checked /> 계이름·건반 힌트</label>
+        </div>
+        <p id="lesson-tip"></p>
+        <div id="score" role="img"></div>
+        <div class="lesson-feedback">
+          <span id="lesson-count"></span>
+          <span id="lesson-message" role="status"></span>
+          <button type="button" id="restart">처음부터</button>
+          <button type="button" id="next-lesson" hidden>다음 연습 →</button>
+        </div>
       </section>
       <section class="performance" aria-label="악기 연주">
         <div class="performance-heading">

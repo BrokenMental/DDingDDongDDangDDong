@@ -1,3 +1,4 @@
+import { setupPractice } from './practice.js';
 import { bassPitch, isGuitar, isSampledInstrument, playSound, prepareSampledInstrument, updateResonance } from './instruments.js';
 import { setupRecording } from './recording.js';
 import { createGuitarControls, guitarSounds } from './guitar-controls.js';
@@ -181,6 +182,7 @@ function pressNote(input, note) {
       if (sustained.has(note.sound)) finishNote(sustained.get(note.sound));
       active = { sound: note.sound, controls: new Set() };
       heldSounds.set(note.sound, active);
+      practice.press(note.sound);
       recorder.noteOn(active, instrument);
       active.releaseSound = playSound(instrument, note.sound, reportAudioError);
     }
@@ -252,7 +254,8 @@ function createControl({ code, sound, name = sound.replace('#', '♯'), offset }
   });
 }
 
-keyboard.style.setProperty('--white-keys', layout.filter(({ offset }) => !offset).length);
+const whiteKeys = layout.filter(({ offset }) => !offset).length;
+keyboard.style.setProperty('--white-keys', whiteKeys);
 for (const key of layout) createControl(key, keyboard, keysByCode);
 for (const pad of drumLayout) createControl(pad, pads, padsByCode, 'pad');
 
@@ -326,7 +329,7 @@ window.addEventListener('keydown', (event) => {
 
   const controls = instrument === 'drums' ? padsByCode : keysByCode;
   const note = controls.get(event.code);
-  if (!note) return;
+  if (!note || note.button.hidden) return;
   event.preventDefault();
   if (!event.repeat) pressNote(event.code, note);
 });
@@ -351,3 +354,54 @@ for (const button of document.querySelectorAll('[data-panel]')) {
     button.setAttribute('aria-expanded', String(!panel.hidden));
   });
 }
+
+const studio = document.querySelector('.studio');
+const composer = document.querySelector('.recording');
+const practice = setupPractice(keysByCode);
+const modeButtons = document.querySelectorAll('[data-mode-choice]');
+let previousInstrument;
+let previousScroll;
+
+for (const button of modeButtons) {
+  button.onclick = () => {
+    const mode = button.dataset.modeChoice;
+    if (studio.dataset.mode === mode) return;
+    releaseAllNotes();
+    if (!composer.hidden) recorder.leaveComposer();
+    const viewport = keyboard.parentElement;
+    const leavingLesson = studio.dataset.mode === 'learn';
+    if (leavingLesson) practice.close();
+    if (mode === 'learn') {
+      previousInstrument = instrument;
+      previousScroll = viewport.scrollLeft;
+      selectInstrument('grand');
+      practice.open();
+    }
+    // Limit the reading exercise to the octave shown on the staff.
+    if (mode === 'learn' || leavingLesson) {
+      const learning = mode === 'learn';
+      for (const { sound, button } of keysByCode.values()) {
+        button.hidden = learning && sound.endsWith('3');
+      }
+      keyboard.style.setProperty('--white-keys', learning ? 8 : whiteKeys);
+      keyboard.style.setProperty('--first-white', learning ? whiteKeys - 8 : 0);
+    }
+    studio.dataset.mode = mode;
+    composer.hidden = mode !== 'compose';
+    if (leavingLesson) {
+      if (location.hash === '#learn') history.replaceState(null, '', location.pathname + location.search);
+      selectInstrument(previousInstrument);
+      viewport.scrollLeft = previousScroll;
+    }
+    for (const option of modeButtons) option.setAttribute('aria-pressed', String(button === option));
+  };
+}
+
+function openLessonLink() {
+  if (location.hash === '#learn' && !document.querySelector('dialog[open]')) {
+    document.querySelector('[data-mode-choice="learn"]').click();
+  }
+}
+
+window.addEventListener('hashchange', openLessonLink);
+openLessonLink();

@@ -137,6 +137,7 @@ export function setupTimeline(editor, { gridBpm, selectRange }) {
   window.addEventListener('keydown', event => { if (event.key === 'Escape') cancel(); });
 
   return {
+    cancel,
     get dragging() { return Boolean(drag); },
     reset() { cancel(); zoom(1); },
     resize(seconds) { duration = seconds; draw(); },

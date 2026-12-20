@@ -60,6 +60,7 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument, rel
   const rangeStart = document.querySelector('#range-start');
   const rangeEnd = document.querySelector('#range-end');
   const trackEditor = document.querySelector('.track-editor');
+  const modes = document.querySelectorAll('[data-mode-choice]');
   const fold = document.querySelector('#fold-tracks');
   function setFolded(folded) {
     trackEditor.hidden = folded || !tracks.length;
@@ -200,6 +201,7 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument, rel
     const rangeError = updateRange(project, busy);
     tempo.setBusy(busy);
     songs.setBusy(busy);
+    for (const button of modes) button.disabled = busy;
     addButton.disabled = busy;
     undo.disabled = busy || !history.canUndo;
     redo.disabled = busy || !history.canRedo;
@@ -267,6 +269,7 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument, rel
   undo.onclick = () => navigate('undo');
   redo.onclick = () => navigate('redo');
   window.addEventListener('keydown', event => {
+    if (document.querySelector('.recording').hidden) return;
     if (event.defaultPrevented || event.isComposing || event.code !== 'KeyZ' ||
         !(event.ctrlKey || event.metaKey) || event.altKey || document.querySelector('dialog[open]')) return;
     if (event.target.isContentEditable || event.target.closest?.(
@@ -606,6 +609,10 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument, rel
   restoreSong(songs.initial);
 
   return {
+    leaveComposer() {
+      tempo.stop();
+      timeline.cancel();
+    },
     saveSong: () => songs.save(),
     noteOn(note, instrument) {
       if (!draft?.elapsed || (draft.timing.lead && draft.elapsed() < 0)) return;
