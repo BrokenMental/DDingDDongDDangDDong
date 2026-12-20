@@ -427,15 +427,49 @@ p {
   min-height: 3.5rem;
   overflow: hidden;
   border-radius: 0.3rem;
-  background: repeating-linear-gradient(90deg, #1a1b25 0, #1a1b25 calc(25% - 1px), #373a4b calc(25% - 1px), #373a4b 25%);
+  background: #1a1b25;
 }
+
+.track-world {
+  position: absolute;
+  inset-block: 0;
+  left: var(--view-left, 0%);
+  width: var(--view-width, 100%);
+  background: linear-gradient(90deg, #373a4b 1px, transparent 1px) 0 0 / var(--grid-step) 100%;
+}
+
+.timeline-tools, .timeline-zoom {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.timeline-tools {
+  flex-wrap: wrap;
+  margin-bottom: 0.5rem;
+  gap: 0.5rem 1rem;
+  color: #c0c4d5;
+  font-size: 0.82rem;
+}
+
+.timeline-tools :is(button, select) {
+  min-height: 2rem;
+  padding: 0.25rem 0.55rem;
+}
+
+#timeline-pan { flex: 1 1 8rem; min-width: 0; accent-color: #bcec9e; }
+.timeline-ruler, .track-notes { user-select: none; touch-action: pan-y; }
+.can-edit :is(.timeline-ruler, .track-notes) { cursor: crosshair; }
+.can-edit .recorded-note { cursor: grab; }
+.moving-track .recorded-note { cursor: grabbing; }
+#zoom-fit { min-width: 4rem; }
 
 .track-clips {
   position: absolute;
   inset: 0;
 }
 
-.track-clips:empty::before {
+.track-notes:has(.track-clips:empty)::after {
   position: absolute;
   inset: 0;
   display: grid;
@@ -445,11 +479,16 @@ p {
   content: '빈 트랙';
 }
 
-.is-recording .track-clips:empty::before {
+.is-recording .track-notes:has(.track-clips:empty)::after {
   content: '녹음 중';
 }
 
-.has-range .track-notes::before {
+.drawing-range .track-world {
+  --range-start: var(--preview-start);
+  --range-end: var(--preview-end);
+}
+
+:is(.has-range, .drawing-range) .track-world::before {
   content: '';
   position: absolute;
   inset-block: 0;
@@ -460,7 +499,7 @@ p {
   pointer-events: none;
 }
 
-.has-playhead .track-notes::after {
+.has-playhead .track-world::after {
   position: absolute;
   z-index: 1;
   inset-block: 0;
@@ -533,10 +572,21 @@ p {
 }
 
 .timeline-ruler {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 1fr 0 2fr 0 1fr;
+  align-items: center;
+  justify-items: center;
+  padding-block: 0.3rem;
   min-width: 0;
   font-variant-numeric: tabular-nums;
+  container-type: inline-size;
+}
+
+.timeline-ruler span { white-space: nowrap; }
+.timeline-ruler span:first-child { justify-self: start; }
+.timeline-ruler span:last-child { justify-self: end; }
+@container (width < 370px) {
+  .timeline-ruler span:nth-child(even) { visibility: hidden; }
 }
 
 .track-list {

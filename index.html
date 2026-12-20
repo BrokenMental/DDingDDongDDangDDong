@@ -67,6 +67,23 @@
           <p class="repeat-error" role="status"></p>
         </form>
         <fieldset class="track-editor" aria-label="트랙 편집" hidden>
+          <div class="timeline-tools">
+            <label>드래그 맞춤
+              <select id="timeline-snap">
+                <option value="0">자유롭게</option>
+                <option value="4">4분음표</option>
+                <option value="8">8분음표</option>
+                <option value="16">16분음표</option>
+              </select>
+            </label>
+            <div class="timeline-zoom">
+              <button type="button" id="zoom-out" aria-label="타임라인 축소">−</button>
+              <button type="button" id="zoom-fit" title="전체 보기" aria-label="타임라인 전체 보기">100%</button>
+              <button type="button" id="zoom-in" aria-label="타임라인 확대">＋</button>
+            </div>
+            <input type="range" id="timeline-pan" min="0" step="any" aria-label="타임라인 가로 이동" disabled />
+            <span>빈 곳 끌기 · 구간 선택　음표 끌기 · 트랙 이동　휠 · 확대/축소</span>
+          </div>
           <div class="timeline-header" aria-hidden="true">
             <span class="timeline-heading">트랙</span>
             <div class="timeline-ruler"></div>
@@ -191,7 +208,7 @@
               </div>
             </details>
           </div>
-          <div class="track-notes" role="img"><div class="track-clips"></div></div>
+          <div class="track-notes" role="img"><div class="track-world"><div class="track-clips"></div></div></div>
         </li>
       </template>
     </main>

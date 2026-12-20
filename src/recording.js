@@ -3,6 +3,7 @@ import { setupRepeatEditor } from './repeat-editor.js';
 import { setupTempo } from './tempo.js';
 import { trackTiming, validQuantize } from './quantize.js';
 import { sliceArrangement } from './playback-range.js';
+import { setupTimeline } from './timeline.js';
 import { setupPianoRoll } from './piano-roll.js';
 import { setupSongs } from './song-manager.js';
 import { settings } from './resonance.js';
@@ -60,7 +61,6 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument, rel
   const trackEditor = document.querySelector('.track-editor');
   const trackList = document.querySelector('.track-list');
   const trackTemplate = document.querySelector('#track-row');
-  const ruler = document.querySelector('.timeline-ruler');
   const status = document.querySelector('.recording-status');
   const instrumentNames = new Map(Array.from(document.querySelectorAll('[data-instrument]'), (button) => [button.dataset.instrument, button.textContent]));
   const repeatEditor = setupRepeatEditor({ instrumentNames, getInstrument, getSounds, saveRepeat });
@@ -82,6 +82,15 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument, rel
   let selection;
   let timelineDuration = 4;
   let playheadFrame;
+  const timeline = setupTimeline(trackEditor, {
+    gridBpm: () => tempo.gridBpm,
+    selectRange(start, end) {
+      rangeEnabled.checked = true;
+      rangeStart.value = start;
+      rangeEnd.value = end;
+      render();
+    },
+  });
   const songs = setupSongs({
     getSounds, restore: restoreSong,
     renderAudio(range) {
@@ -107,6 +116,7 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument, rel
     releaseAllNotes();
     if (!document.querySelector('#repeat-editor').hidden) repeatEditor.close();
     tempo.restore(song.tempo);
+    timeline.reset();
     restoreResonance(song.resonance);
     voiceSelect.value = song.voice;
     loopInput.checked = song.loop;
@@ -165,6 +175,7 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument, rel
   function render() {
     const project = arrangement();
     const busy = Boolean(draft || playback);
+    timeline.setEditable(!busy, project.duration);
     const rangeError = updateRange(project, busy);
     tempo.setBusy(busy);
     songs.setBusy(busy);
@@ -232,11 +243,7 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument, rel
 
   function renderNotes(minimumDuration = 0) {
     timelineDuration = Math.max(4, Math.ceil(arrangement().duration), Math.ceil(minimumDuration));
-    ruler.replaceChildren(...Array.from({ length: 5 }, (_, index) => {
-      const mark = document.createElement('span');
-      mark.textContent = `${(index * timelineDuration / 4).toLocaleString('ko-KR', { maximumFractionDigits: 2 })}초`;
-      return mark;
-    }));
+    timeline.resize(timelineDuration);
     for (const track of tracks) {
       const row = rows.get(track);
       const lane = row.querySelector('.track-notes');
@@ -284,6 +291,7 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument, rel
     if (draft && position > timelineDuration) renderNotes(position);
     if (!draft && loopInput.checked && playbackDuration) position %= playbackDuration;
     if (!draft) position = playbackOffset + Math.min(position, playbackDuration);
+    timeline.follow(position);
     trackEditor.style.setProperty('--playhead', `${Math.min(position / timelineDuration * 100, 100)}%`);
     playheadFrame = requestAnimationFrame(updatePlayhead);
   }
