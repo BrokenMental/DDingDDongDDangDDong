@@ -78,6 +78,15 @@
           </select>
           <button id="pedal" type="button" aria-pressed="false" aria-keyshortcuts="Space">서스테인 · Space</button>
           <button id="reset-sound" type="button">울림 초기화</button>
+          <details class="custom-presets">
+            <summary>내 프리셋 <span id="preset-count"></span></summary>
+            <form id="save-preset">
+              <input type="text" aria-label="프리셋 이름" placeholder="현재 울림에 이름 붙이기" maxlength="40" required />
+              <button type="submit">현재 울림 저장</button>
+            </form>
+            <div id="preset-status" role="status"></div>
+            <ul id="saved-presets" aria-label="저장한 울림"></ul>
+          </details>
         </div>
         <div role="status" id="sound-warning"></div>
         <div data-surface="keyboard">

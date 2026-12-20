@@ -46,13 +46,17 @@ export function defaultSettings(name) {
   return { release, amount, room };
 }
 
+export function validSettings(name, saved) {
+  return saved && typeof saved.room === 'string' && Object.hasOwn(rooms, saved.room) &&
+    Number.isInteger(saved.amount) && saved.amount >= 0 && saved.amount <= 100 &&
+    Number.isFinite(saved.release) && saved.release >= (name === 'drums' ? 0 : 0.05) && saved.release <= 3;
+}
+
 function loadSettings(name) {
   const settings = defaultSettings(name);
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey))?.[name];
-    if (saved && Object.hasOwn(rooms, saved.room) && typeof saved.room === 'string' &&
-        Number.isInteger(saved.amount) && saved.amount >= 0 && saved.amount <= 100 &&
-        Number.isFinite(saved.release) && saved.release >= (name === 'drums' ? 0 : 0.05) && saved.release <= 3) {
+    if (validSettings(name, saved)) {
       settings.amount = saved.amount;
       settings.room = saved.room;
       if (name !== 'drums') settings.release = saved.release;

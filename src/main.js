@@ -2,6 +2,7 @@ import { bassPitch, isGuitar, isSampledInstrument, playSound, prepareSampledInst
 import { setupRecording } from './recording.js';
 import { createGuitarControls, guitarSounds } from './guitar-controls.js';
 import { defaultSettings, presetSettings, saveSettings, settings } from './resonance.js';
+import { setupCustomPresets } from './custom-presets.js';
 
 const keyboard = document.querySelector('.keyboard');
 const pads = document.querySelector('.pads');
@@ -97,6 +98,7 @@ function renderResonance() {
 }
 
 function changeSettings(current) {
+  document.querySelector('#preset-status').textContent = '';
   settings[instrument] = current;
   updateResonance(instrument);
   renderResonance();
@@ -114,6 +116,8 @@ for (const control of [release, ambience, room]) {
   }));
 }
 document.querySelector('#reset-sound').addEventListener('click', () => changeSettings(defaultSettings(instrument)));
+const showCustomPresets = setupCustomPresets(changeSettings);
+showCustomPresets(instrument);
 renderResonance();
 
 function finishNote(active) {
@@ -255,6 +259,7 @@ function selectInstrument(selected) {
 
   releaseAllNotes();
   instrument = selected;
+  showCustomPresets(instrument);
   renderResonance();
   audioError.textContent = '';
   prepareSelectedInstrument();
@@ -290,7 +295,7 @@ window.addEventListener('keydown', (event) => {
       (target.isContentEditable || target.closest('input:not([type="range"]), textarea, select, [role="textbox"]'))) return;
 
   if (event.code === 'Space' && !pedal.hidden) {
-    if (target instanceof Element && target.closest('button')) return;
+    if (target instanceof Element && target.closest('button, summary')) return;
     event.preventDefault();
     if (!event.repeat) {
       spaceDown = true;

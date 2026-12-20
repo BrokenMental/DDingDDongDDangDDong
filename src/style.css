@@ -753,7 +753,7 @@ p {
   font-variant-numeric: tabular-nums;
 }
 
-.resonance input {
+.resonance input[type="range"] {
   display: block;
   width: 100%;
   margin: 0.35rem 0 0;
@@ -785,4 +785,50 @@ p {
 .resonance button[aria-pressed="true"] {
   background: #bcec9e;
   color: #202c1a;
+}
+
+.custom-presets {
+  flex: 0 0 100%;
+  min-width: 0;
+  text-align: left;
+  border-top: 1px solid #45495c;
+  padding-top: 0.6rem;
+}
+
+.custom-presets summary {
+  cursor: pointer;
+  color: #bcec9e;
+}
+
+.custom-presets form, .custom-presets li {
+  display: flex;
+  gap: 0.45rem;
+  margin-top: 0.5rem;
+}
+
+.custom-presets input, .custom-presets li button:first-child {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.custom-presets input {
+  background: #171821;
+  border: 1px solid #565972;
+  border-radius: 0.5rem;
+  color: inherit;
+  font: inherit;
+  padding: 0.5rem;
+}
+
+.custom-presets ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#preset-status {
+  color: #d5d9e7;
+  overflow-wrap: anywhere;
 }
