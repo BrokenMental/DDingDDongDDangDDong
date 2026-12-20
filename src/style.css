@@ -922,3 +922,171 @@ p {
   color: #d5d9e7;
   overflow-wrap: anywhere;
 }
+
+#piano-roll {
+  box-sizing: border-box;
+  width: min(66rem, 96vw);
+  max-width: 96vw;
+  max-height: 94svh;
+  padding: clamp(0.7rem, 2vw, 1.25rem);
+  border: 1px solid #53596f;
+  border-radius: 1rem;
+  background: #222430;
+  color: inherit;
+  font-size: 0.875rem;
+  overscroll-behavior: contain;
+}
+
+#piano-roll::backdrop {
+  background: #090b13ba;
+}
+
+#piano-roll :is(header, footer, .roll-tools, label) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+#piano-roll h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+#roll-name, #roll-status {
+  flex: 1;
+  min-width: 5rem;
+  overflow-wrap: anywhere;
+  color: #c0c4d5;
+}
+
+#piano-roll :is(header, .roll-tools, .roll-scroll, p) {
+  margin: 0 0 0.7rem;
+}
+
+#roll-help { color: #c0c4d5; }
+#roll-quantized { color: #ffcb95; }
+
+#piano-roll :is(button:not(.roll-note), select, input) {
+  box-sizing: border-box;
+  background: #353949;
+  border: 1px solid #555c72;
+  font: inherit;
+  border-radius: 0.45rem;
+  padding: 0.45rem;
+  min-height: 2.3rem;
+  color: inherit;
+  cursor: pointer;
+}
+
+#piano-roll input { width: 6rem; }
+#roll-selection { max-width: min(12rem, 100%); }
+#piano-roll :disabled { opacity: 0.55; }
+
+#piano-roll button#roll-save {
+  background: #bcec9e;
+  color: #202c1a;
+  font-weight: 700;
+  padding-inline: 1.2rem;
+}
+
+#piano-roll button#roll-delete { color: #ffb9a7; }
+
+.roll-scroll {
+  max-height: min(48svh, 27rem);
+  overflow: auto;
+  border: 1px solid #53596f;
+  border-radius: 0.55rem;
+  scrollbar-color: #6b718a #191b26;
+  overscroll-behavior: contain;
+}
+
+#roll-board {
+  position: relative;
+  user-select: none;
+  background: #292d3b;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.roll-lane, .roll-ruler {
+  height: 26px;
+  box-sizing: border-box;
+  line-height: 26px;
+  border-bottom: 1px solid #393d4e;
+  background-image: linear-gradient(to right, #545b70 1px, transparent 1px),
+                    linear-gradient(to right, #393e51 1px, transparent 1px);
+  background-size: var(--beat) 100%, var(--step) 100%;
+  background-position: 76px 0;
+  cursor: crosshair;
+}
+
+.roll-lane.sharp { background-color: #1e202c; }
+
+.roll-ruler {
+  position: sticky;
+  z-index: 4;
+  top: 0;
+  background-color: #181b26;
+  cursor: default;
+}
+
+.roll-ruler span {
+  position: absolute;
+  padding-left: 5px;
+  color: #c0c4d5;
+}
+
+#roll-board b {
+  position: sticky;
+  display: inline-block;
+  z-index: 3;
+  left: 0;
+  width: 76px;
+  height: 25px;
+  text-align: center;
+  background: #dee1e9;
+  color: #202330;
+  cursor: default;
+}
+
+#roll-board :is(.sharp, .roll-ruler) b {
+  background: #11131c;
+  color: #c8cde0;
+}
+
+.roll-note {
+  position: absolute;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0;
+  border: 1px solid #232d3b;
+  border-radius: 5px;
+  background: #99cbef;
+  color: #152836;
+  font: inherit;
+  font-weight: bold;
+  touch-action: none;
+  cursor: grab;
+}
+
+.roll-note[aria-pressed="true"] {
+  z-index: 2;
+  background: #bcec9e;
+  outline: 1px solid #d6ffbf;
+}
+
+.roll-note span {
+  padding-left: 2px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.roll-note i {
+  flex: 0 0 8px;
+  height: 100%;
+  cursor: ew-resize;
+  background: linear-gradient(#283c4777 0 0) center / 2px 60% no-repeat;
+}

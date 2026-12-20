@@ -2,6 +2,7 @@ import { bassPitch, playRecording } from './instruments.js';
 import { setupRepeatEditor } from './repeat-editor.js';
 import { setupTempo } from './tempo.js';
 import { trackTiming, validQuantize } from './quantize.js';
+import { setupPianoRoll } from './piano-roll.js';
 
 // 이름 변경 전에 저장한 곡도 같은 키로 읽고 쓴다.
 const storageKey = 'DDiiiNGDDoooNG.tracks.v1';
@@ -42,7 +43,7 @@ function readTracks() {
   return [];
 }
 
-export function setupRecording({ getInstrument, getSounds, selectInstrument }) {
+export function setupRecording({ getInstrument, getSounds, selectInstrument, releaseAllNotes }) {
   const addButton = document.querySelector('[data-add-track]');
   const playButton = document.querySelector('[data-play]');
   const voiceSelect = document.querySelector('#playback-voice');
@@ -59,6 +60,7 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument }) {
     renderNotes();
     render();
   });
+  const openRoll = setupPianoRoll({ getSounds, instrumentNames, tempo, commit: commitRoll });
   const activeEvents = new Map();
   const rows = new Map();
   let nextId = tracks.reduce((latest, track) => Math.max(latest, track.id), 0) + 1;
@@ -102,6 +104,7 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument }) {
       record.textContent = recordLabel;
       record.setAttribute('aria-label', `${track.name} ${recordLabel}`);
       row.querySelector('[data-track-repeat]').hidden = !track.repeat;
+      row.querySelector('[data-track-roll]').hidden = Boolean(track.repeat);
       row.querySelector('.quantize').hidden = !track.events.length || Boolean(track.repeat);
       const division = row.querySelector('[data-division]');
       division.value = track.quantize?.division ?? 0;
@@ -140,6 +143,20 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument }) {
     }
     if (refreshNotes) renderNotes();
     render();
+  }
+
+  function commitRoll(track, changes) {
+    const updated = { ...track, ...changes };
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(tracks.map(item => item === track ? updated : item)));
+    } catch {
+      return false;
+    }
+    Object.assign(track, changes);
+    saveFailed = false;
+    renderNotes();
+    render();
+    return true;
   }
 
   function renderNotes(minimumDuration = 0) {
@@ -219,6 +236,7 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument }) {
     const select = row.querySelector('[data-track-select]');
     const record = row.querySelector('[data-track-record]');
     const repeat = row.querySelector('[data-track-repeat]');
+    const roll = row.querySelector('[data-track-roll]');
     const division = row.querySelector('[data-division]');
     const strength = row.querySelector('[data-strength]');
     const volume = row.querySelector('[data-track-volume]');
@@ -276,6 +294,7 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument }) {
       remove.setAttribute('aria-label', `${track.name} 삭제`);
       select.setAttribute('aria-label', `${track.name} 선택`);
       repeat.setAttribute('aria-label', `${track.name} 반복 편집`);
+      roll.setAttribute('aria-label', track.name + ' 피아노 롤');
     }
 
     name.value = track.name;
@@ -285,6 +304,10 @@ export function setupRecording({ getInstrument, getSounds, selectInstrument }) {
     select.addEventListener('click', () => chooseTrack(track));
     record.addEventListener('click', () => recordTrack(track));
     repeat.addEventListener('click', () => repeatEditor.open(track, repeat));
+    roll.addEventListener('click', () => {
+      releaseAllNotes();
+      openRoll(track, trackInstrument(track));
+    });
     name.addEventListener('change', () => {
       track.name = name.value.trim() || `트랙 ${track.id}`;
       name.value = track.name;

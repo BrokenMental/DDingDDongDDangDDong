@@ -68,7 +68,7 @@ const heldInputs = new Map();
 const heldSounds = new Map();
 const preparedInstruments = new Set();
 let instrument = 'grand';
-const recorder = setupRecording({ getInstrument: () => instrument, getSounds, selectInstrument });
+const recorder = setupRecording({ getInstrument: () => instrument, getSounds, selectInstrument, releaseAllNotes });
 
 const presetButtons = document.querySelectorAll('[data-preset]');
 const release = document.querySelector('#release');
@@ -287,6 +287,7 @@ document.addEventListener('click', (event) => {
 room.addEventListener('change', () => room.blur());
 
 window.addEventListener('keydown', (event) => {
+  if (document.querySelector('#piano-roll').open) return;
   if (event.defaultPrevented || event.isComposing || event.key === 'Process' ||
       event.ctrlKey || event.altKey || event.metaKey) return;
 
