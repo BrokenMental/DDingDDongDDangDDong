@@ -128,6 +128,7 @@
                 <option value="120">빠르게 · 120 BPM</option>
               </select>
               <button type="button" id="challenge">박자 도전</button>
+              <button type="button" id="scores" aria-haspopup="dialog">성장 기록</button>
               <label><input type="checkbox" id="hints" checked /> 힌트</label>
             </div>
             <p id="lesson-tip"></p>
@@ -276,6 +277,16 @@
         </li>
       </template>
     </main>
+    <dialog id="journal" aria-labelledby="journal-title">
+      <header>
+        <h2 id="journal-title">성장 기록</h2>
+        <button type="button" id="close-journal">닫기</button>
+      </header>
+      <p>단계 전체로 마친 박자 도전만 기록합니다. 최근 20회까지 볼 수 있어요.</p>
+      <select id="journal-lesson" aria-label="기록을 볼 연습"></select>
+      <p id="journal-best"></p>
+      <ol id="journal-list" aria-label="최근 도전부터 보기"></ol>
+    </dialog>
     <dialog id="sheet" aria-labelledby="sheet-title">
       <header>
         <h2 id="sheet-title"></h2>

@@ -34,7 +34,7 @@ option { background: #19213e; color: var(--text); }
 :where(button, select, input) { accent-color: var(--accent); }
 :where(button, select):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-.performance, #song-manager, #piano-roll, #sheet {
+.performance, #song-manager, #piano-roll, #journal, #sheet {
   box-shadow: var(--rim);
   -webkit-backdrop-filter: blur(24px) saturate(125%);
   backdrop-filter: blur(24px) saturate(125%);
@@ -45,7 +45,7 @@ dialog::backdrop { backdrop-filter: blur(9px); }
 }
 @media (prefers-reduced-transparency: reduce) {
   :root { --glass: #192340; --well: #111831; --control: #303b60; }
-  .performance, #song-manager, #piano-roll, #sheet, dialog::backdrop { backdrop-filter: none; }
+  .performance, #song-manager, #piano-roll, #journal, #sheet, dialog::backdrop { backdrop-filter: none; }
 }
 
 body {
@@ -1440,7 +1440,7 @@ p {
 .score-note.done { color: #625395; }
 .score-note.current { color: #3545b8; }
 .score-note.current rect { fill: #9eaaff55; stroke: #6c7ae1; }
-.key.target-key:not(.is-pressed) { background: linear-gradient(#a396ff, #dfd5ff); box-shadow: inset 0 0 0 3px #7864e5; }
+.key.target-key:not(.is-pressed) { color: #281d54; background: linear-gradient(#a396ff, #dfd5ff); box-shadow: inset 0 0 0 3px #7864e5; }
 .key.wrong-key { background: #ffbaa9; color: #391e17; }
 @media (max-width: 62rem) {
   .keyboard {
@@ -1494,7 +1494,7 @@ p {
   }
 }
 
-#sheet {
+:is(#sheet, #journal) {
   box-sizing: border-box;
   width: min(72rem, 96vw);
   max-height: 92svh;
@@ -1504,12 +1504,12 @@ p {
   border: 1px solid var(--line);
   border-radius: 1rem;
 }
-#sheet::backdrop { background: #070c22a8; }
-#sheet header { display: flex; justify-content: space-between; align-items: center; }
-#sheet h2 { margin: 0; font-size: 1.1rem; }
-#sheet p { margin: 0.5rem 0 1rem; color: var(--muted); font-size: 0.9rem; }
+:is(#sheet, #journal)::backdrop { background: #070c22a8; }
+:is(#sheet, #journal) header { display: flex; justify-content: space-between; align-items: center; }
+:is(#sheet, #journal) h2 { margin: 0; font-size: 1.1rem; }
+:is(#sheet, #journal) p { margin: 0.5rem 0 1rem; color: var(--muted); font-size: 0.9rem; }
 #sheet-pages { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 0.75rem; }
-#sheet button {
+:is(#sheet, #journal) button {
   color: var(--text);
   font: inherit;
   font-size: 0.85rem;
@@ -1520,10 +1520,10 @@ p {
   text-align: left;
   cursor: pointer;
 }
-#sheet button:is(:hover, [aria-current]) { background: #95baff33; border-color: var(--accent); }
-#sheet svg { display: block; width: 100%; max-height: 16svh; margin-top: 0.4rem; border-radius: 0.4rem; background: #f2f5ff; }
+:is(#sheet, #journal) button:is(:hover, [aria-current]) { background: #95baff33; border-color: var(--accent); }
+:is(#sheet, #journal) svg { display: block; width: 100%; max-height: 16svh; margin-top: 0.4rem; border-radius: 0.4rem; background: #f2f5ff; }
 
-#challenge, #review {
+#challenge, #review, #scores {
   background: #a2b6ff24;
   color: #dce3ff;
 }
@@ -1538,3 +1538,32 @@ p {
   .lesson-controls { gap: 0.35rem; font-size: 0.8rem; }
   #lesson .lesson-controls :is(select, button) { padding: 0.4rem; }
 }
+
+@media (min-width: 38rem) and (max-width: 48rem) {
+  #score.grand { min-height: 22svh; }
+}
+
+#journal { width: min(34rem, 95vw); }
+#journal-lesson {
+  width: 100%;
+  padding: 0.6rem;
+  background: var(--control);
+  border: 1px solid var(--line);
+  color: var(--text);
+  border-radius: 0.6rem;
+  font: inherit;
+}
+#journal #journal-best { color: var(--accent); margin-block: 1rem; font-weight: 700; }
+#journal-list { padding: 0; margin: 0; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+#journal-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 3rem;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.7rem 0;
+  border-top: 1px solid var(--line);
+}
+#journal-list progress { width: 100%; min-width: 0; accent-color: var(--accent); }
+#journal-list strong { text-align: right; }
+.score-note.sustaining { color: #7640a6; }
+.score-note.sustaining rect { fill: #c3a2ff40; }

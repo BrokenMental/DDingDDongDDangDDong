@@ -1,8 +1,8 @@
 // All times are in quarter-note beats on the same audio clock.
 export function rhythmAttempt(notes) {
   const pending = new Map();
-  const expected = notes.flatMap(note => note.tones.map(({ sound }) => ({
-    sound, note, start: null, lengthOK: false,
+  const expected = notes.flatMap(note => note.tones.map(({ sound, beats }) => ({
+    sound, beats, note, start: null, lengthOK: false,
   })));
   const faults = {};
   const miss = page => { faults[page] = (faults[page] ?? 0) + 1; };
@@ -34,7 +34,7 @@ export function rhythmAttempt(notes) {
       if (!hit) return;
       pending.delete(sound);
       const duration = time - hit.start;
-      hit.lengthOK = Math.abs(duration - hit.note.beats) <= Math.min(0.35, hit.note.beats * 0.3);
+      hit.lengthOK = Math.abs(duration - hit.beats) <= Math.min(0.35, hit.beats * 0.3);
     },
     result() {
       const errors = { ...faults };
@@ -66,5 +66,29 @@ export function saveProgress(progress) {
     return true;
   } catch {
     return false;
+  }
+}
+
+export function points({ timing, length, total, extra }) {
+  const raw = (timing + length) * 50 / (total + extra);
+  return timing === total && length === total && !extra ? 100 : Math.min(99, Math.round(raw));
+}
+
+const validScore = entry => Number.isInteger(entry?.score) && entry.score >= 0 && entry.score <= 100 &&
+  [60, 90, 120].includes(entry.bpm) && Number.isSafeInteger(entry.at) && entry.at > 0 && entry.at <= 8640000000000000;
+
+export function readHistory(saved) {
+  const history = Array.isArray(saved?.history) ? saved.history.filter(validScore).slice(-20) : [];
+  const best = validScore(saved?.best) ? saved.best : undefined;
+  return { history, best, attempts: Number.isSafeInteger(saved?.attempts) && saved.attempts >= history.length ?
+    saved.attempts : history.length };
+}
+
+export function addScore(record, score, bpm) {
+  const entry = { score, bpm, at: Date.now() };
+  record.attempts++;
+  record.history = [...record.history.slice(-19), entry];
+  if (!record.best || score > record.best.score || (score === record.best.score && bpm > record.best.bpm)) {
+    record.best = entry;
   }
 }

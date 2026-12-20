@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { lessons, phrase, practiceRange, scorePages } from '../src/lessons.js';
-import { rhythmAttempt, loadProgress, saveProgress } from '../src/practice-results.js';
+import { rhythmAttempt, loadProgress, saveProgress, points, addScore, readHistory } from '../src/practice-results.js';
 
 const score = (index, page = -1) => practiceRange(scorePages(phrase(lessons[index])), page);
 
@@ -12,11 +12,11 @@ test('all arrangements admit a perfect performance, including rests and the fina
     let total = 0;
     for (const note of notes) {
       for (const tone of note.tones) {
-        assert.match(tone.sound, /^([A-G][34]|C5)$/);
+        assert.match(tone.sound, /^([A-G]#?[34]|C5)$/);
         run.press(tone.sound, note.beat);
         total++;
       }
-      for (const tone of note.tones) run.release(tone.sound, note.beat + note.beats);
+      for (const tone of note.tones) run.release(tone.sound, note.beat + tone.beats);
     }
     assert.deepEqual(run.result(), { timing: total, length: total, total, extra: 0, errors: {} });
   }
@@ -72,4 +72,37 @@ test('reading progress survives reload and fails safely with corrupt or blocked 
   Object.defineProperty(globalThis, 'localStorage', { get() { throw Error('blocked'); } });
   assert.equal(saveProgress(progress), false);
   assert.deepEqual(loadProgress().records, []);
+});
+
+test('a long bass note is graded separately from the right hand', () => {
+  const run = rhythmAttempt(score(17));
+  run.press('C3', 0);
+  run.press('C4', 0);
+  run.release('C4', 1);
+  run.press('D4', 1);
+  run.release('D4', 2);
+  run.release('C3', 4);
+  assert.equal(run.result().length, 3);
+});
+
+test('full score needs a clean take and extra presses lower the result', () => {
+  const perfect = { timing: 8, length: 8, total: 8, extra: 0 };
+  assert.equal(points(perfect), 100);
+  assert.equal(points({ ...perfect, length: 0 }), 50);
+  assert.equal(points({ ...perfect, extra: 2 }), 80);
+  assert.equal(points({ timing: 120, length: 119, total: 120, extra: 0 }), 99);
+});
+
+test('records retain a personal best beyond the latest 20 and load older saves', () => {
+  const record = readHistory({ position: 1 });
+  addScore(record, 96, 60);
+  addScore(record, 96, 90);
+  for (let i = 0; i < 22; i++) addScore(record, i, 120);
+  const saved = readHistory(JSON.parse(JSON.stringify(record)));
+  assert.equal(saved.attempts, 24);
+  assert.equal(saved.history.length, 20);
+  assert.equal(saved.history[0].score, 2);
+  assert.equal(saved.best.score, 96);
+  assert.equal(saved.best.bpm, 90);
+  assert.equal(readHistory({ history: [null, { score: 110 }] }).history.length, 0);
 });

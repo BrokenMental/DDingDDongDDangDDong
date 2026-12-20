@@ -41,6 +41,17 @@ const ending = [
   [[0, 4]],
 ];
 
+const quarters = (...steps) => steps.map(step => [step, 1]);
+const halves = (...steps) => steps.map(step => [step, 2]);
+const repeatBar = bar => [...bar, ...bar];
+const jacques = [
+  ...repeatBar(quarters(0, 1, 2, 0)),
+  ...repeatBar([...quarters(2, 3), [4, 2]]),
+  ...repeatBar([[4, 0.5], [5, 0.5], [4, 0.5], [3, 0.5], ...quarters(2, 0)]),
+  ...repeatBar([...quarters(0, -3), [0, 2]]),
+];
+const haydnOpening = [...quarters(0, 0, 2, 2, 4, 4), [2, 2]];
+
 export const lessons = [
   {
     title: '가운데 도부터',
@@ -141,29 +152,87 @@ export const lessons = [
     grandStaff: true, recital: true,
     notes: duet,
   },
+  {
+    title: '양손 · 서로 다른 박자',
+    tip: '왼손 도(Q)를 네 박 누른 채 오른손으로 도레미솔을 칩니다. 세 번째 마디부터는 오른손을 길게 유지하세요.',
+    grandStaff: true,
+    notes: [...quarters(0, 1, 2, 4, 3, 2, 1, 0), [4, 4], ...halves(2, 0)],
+    bass: [[-7, 4], ...halves(-4, -7), ...quarters(-7, -5, -3, -5, -7, -3), [-7, 2]],
+  },
+  {
+    title: '임시표 · ♯ ♭ ♮',
+    tip: '♯은 반음 올림, ♭은 반음 내림, ♮은 제자리예요. 임시표는 같은 마디의 같은 높이에 계속 적용됩니다.',
+    notes: [[3, 1, null, '♯'], [3, 1], [3, 1, null, '♮'], [4, 1],
+      [6, 1, null, '♭'], [6, 1], [6, 1, null, '♮'], [7, 1]],
+  },
+  {
+    title: '사장조 · 파♯',
+    tip: '높은음자리표 옆 ♯ 하나는 모든 파를 파♯(V)로 바꿔요. 낮은 솔에서 시작해 한 옥타브를 오르내리세요.',
+    signature: '♯',
+    notes: quarters(-3, -2, -1, 0, 1, 2, 3, 4, 4, 3, 2, 1, 0, -1, -2, -3),
+  },
+  {
+    title: '바장조 · 시♭',
+    tip: '조표의 ♭ 하나는 모든 시를 시♭으로 바꿔요. 시♭(N)과 라♯은 같은 검은 건반입니다.',
+    signature: '♭',
+    notes: [...quarters(3, 4, 5, 6, 7, 6), [5, 2], ...quarters(6, 5, 4, 3), ...halves(0, 3)],
+  },
+  {
+    title: '프레르 자크 · 양손',
+    tip: '프랑스 동요예요. 다섯째 마디에서 왼손 도를 누른 채 오른손으로 8분음표 네 개를 이어 보세요.',
+    grandStaff: true,
+    notes: jacques,
+    bass: [...halves(-7, -7, -7, -7, -7, -3, -7, -3), [-7, 4], [-7, 4], [-7, 4], [-7, 4]],
+  },
+  {
+    title: '놀람 교향곡 · 양손 실전',
+    tip: '하이든 교향곡 94번 2악장 첫 주제를 4/4박자로 바꾼 연습곡입니다. 일곱째 마디의 임시표에 주의하세요.',
+    grandStaff: true, recital: true,
+    notes: [...haydnOpening, ...quarters(3, 3, 1, 1, -1, -1), [-3, 2], ...haydnOpening,
+      [7, 1], [7, 1], [3, 1, null, '♯'], [3, 1], ...halves(4, -3)],
+    bass: [[-7, 4], ...halves(-7, -5), [-4, 4], [-6, 4], [-7, 4], ...halves(-7, -5), ...halves(-7, -6), [-3, 2], [-6, 2]],
+  },
 ];
 
 export function phrase(lesson) {
-  let beat = 0;
-  function pitch(step) {
-    return {
-      step,
-      sound: step === null ? null : step < 0 ? lowerPitches[-step - 1] : pitches[step],
-      name: step === null ? '쉼' : step < 0 ? lowerNames[-step - 1] : names[step],
-    };
+  // Merge attacks, keeping each hand's sustain independent of the next attack.
+  const attacks = new Map();
+  function addVoice(sequence, bass) {
+    let beat = 0;
+    const accidental = new Map();
+    for (const [step, beats, harmony, mark] of sequence) {
+      if (beat % 4 === 0) accidental.clear();
+      if (mark) accidental.set(step, mark);
+      const attack = attacks.get(beat) ?? { beat, tones: [] };
+      function addTone(value, lower, symbol) {
+        const degree = (value + 7) % 7;
+        const signature = (degree === 3 && lesson.signature === '♯') || (degree === 6 && lesson.signature === '♭');
+        const alteration = accidental.get(value) ?? (signature ? lesson.signature : '');
+        const natural = value < 0 ? lowerPitches[-value - 1] : pitches[value];
+        const name = value < 0 ? lowerNames[-value - 1] : names[value];
+        const sound = alteration === '♯' ? 'F#' + natural[1] : alteration === '♭' ? 'A#' + natural[1] : natural;
+        attack.tones.push({ step: value, sound, name: name + (alteration === '♮' ? '' : alteration),
+          beats, bass: lower, mark: symbol });
+      }
+      if (step !== null) addTone(step, bass, mark);
+      if (harmony != null) addTone(harmony, Boolean(lesson.grandStaff));
+      attacks.set(beat, attack);
+      beat += beats;
+    }
+    return beat;
   }
-  return lesson.notes.map(([step, beats, harmony]) => {
-    const tones = [pitch(step)];
-    if (harmony !== undefined) tones.push(pitch(harmony));
-    const note = { ...tones[0], tones: step === null ? [] : tones, beat, beats };
-    beat += beats;
-    return note;
-  });
+  const end = addVoice(lesson.notes, false);
+  if (lesson.bass && addVoice(lesson.bass, true) !== end) throw Error('Unequal voice lengths');
+  const sequence = Array.from(attacks.values()).sort((a, b) => a.beat - b.beat);
+  return sequence.map(({ tones, beat }, i) => ({
+    ...(tones[0] ?? { step: null, name: '쉼', sound: null }),
+    tones, beat, beats: (sequence[i + 1]?.beat ?? end) - beat,
+  }));
 }
 
 export function demonstration(notes, bpm) {
   const seconds = 60 / bpm;
-  const events = notes.flatMap(({ tones, beat, beats }) => tones.map(({ sound }) => ({
+  const events = notes.flatMap(({ tones, beat }) => tones.map(({ sound, beats }) => ({
     instrument: 'grand', sound, start: beat * seconds, duration: beats * seconds,
   })));
   const last = notes.at(-1);
