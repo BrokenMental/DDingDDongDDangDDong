@@ -770,7 +770,19 @@ p {
   cursor: pointer;
 }
 
-#pedal[aria-pressed="true"] {
+.presets {
+  display: grid;
+  flex-basis: 100%;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.35rem;
+}
+
+.presets button {
+  padding-inline: 0.15rem;
+  word-break: keep-all;
+}
+
+.resonance button[aria-pressed="true"] {
   background: #bcec9e;
   color: #202c1a;
 }

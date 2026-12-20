@@ -12,6 +12,35 @@ const defaults = {
 const rooms = { room: 0.55, hall: 1.8, cathedral: 3.6 };
 const storageKey = 'dding-resonance-v1';
 
+const presets = {
+  ballad: {
+    room: 'hall',
+    grand: [1.5, 30], piano: [0.95, 28], synth: [0.7, 25], acoustic: [0.85, 24],
+    bass: [0.22, 5], 'bass-guitar': [0.26, 6], drums: [0, 14],
+  },
+  newAge: {
+    room: 'hall',
+    grand: [2.3, 48], piano: [1.6, 42], synth: [1.4, 45], acoustic: [1.3, 38],
+    bass: [0.32, 9], 'bass-guitar': [0.35, 10], drums: [0, 22],
+  },
+  jazz: {
+    room: 'room',
+    grand: [0.45, 15], piano: [0.3, 14], synth: [0.18, 10], acoustic: [0.35, 12],
+    bass: [0.12, 3], 'bass-guitar': [0.15, 4], drums: [0, 8],
+  },
+  cinematic: {
+    room: 'cathedral',
+    grand: [2.8, 60], piano: [2.1, 55], synth: [2.4, 62], acoustic: [1.7, 48],
+    bass: [0.45, 14], 'bass-guitar': [0.4, 12], drums: [0, 32],
+  },
+};
+
+export function presetSettings(name, mood) {
+  const preset = presets[mood];
+  const [release, amount] = preset[name];
+  return { release, amount, room: preset.room };
+}
+
 export function defaultSettings(name) {
   const [release, amount, room] = defaults[name];
   return { release, amount, room };

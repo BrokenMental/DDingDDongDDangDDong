@@ -59,6 +59,12 @@
       <section class="performance" aria-label="악기 연주">
         <p id="play-help">화면에서 누르거나 표시된 컴퓨터 키로 연주하세요.</p>
         <div class="resonance" role="group" aria-label="악기별 울림">
+          <div class="presets" role="group" aria-label="울림 프리셋">
+            <button type="button" data-preset="ballad">발라드</button>
+            <button type="button" data-preset="newAge">뉴에이지</button>
+            <button type="button" data-preset="jazz">재즈</button>
+            <button type="button" data-preset="cinematic">영화 음악</button>
+          </div>
           <label>여운 <output for="release"></output>
             <input id="release" type="range" min="0.05" max="3" step="0.01" />
           </label>

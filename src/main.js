@@ -1,7 +1,7 @@
 import { bassPitch, isGuitar, isSampledInstrument, playSound, prepareSampledInstrument, updateResonance } from './instruments.js';
 import { setupRecording } from './recording.js';
 import { createGuitarControls, guitarSounds } from './guitar-controls.js';
-import { defaultSettings, saveSettings, settings } from './resonance.js';
+import { defaultSettings, presetSettings, saveSettings, settings } from './resonance.js';
 
 const keyboard = document.querySelector('.keyboard');
 const pads = document.querySelector('.pads');
@@ -69,6 +69,7 @@ const preparedInstruments = new Set();
 let instrument = 'grand';
 const recorder = setupRecording({ getInstrument: () => instrument, getSounds, selectInstrument });
 
+const presetButtons = document.querySelectorAll('[data-preset]');
 const release = document.querySelector('#release');
 const ambience = document.querySelector('#ambience');
 const room = document.querySelector('#room');
@@ -79,6 +80,11 @@ let latched = false;
 
 function renderResonance() {
   const current = settings[instrument];
+  for (const button of presetButtons) {
+    const preset = presetSettings(instrument, button.dataset.preset);
+    const matches = current.release === preset.release && current.amount === preset.amount && current.room === preset.room;
+    button.setAttribute('aria-pressed', String(matches));
+  }
   release.parentElement.hidden = instrument === 'drums';
   pedal.hidden = isGuitar(instrument) || instrument === 'drums';
   release.value = current.release;
@@ -97,6 +103,9 @@ function changeSettings(current) {
   document.querySelector('#sound-warning').textContent = saveSettings() ? '' : '이 창에서만 울림 설정을 유지합니다.';
 }
 
+for (const button of presetButtons) {
+  button.addEventListener('click', () => changeSettings(presetSettings(instrument, button.dataset.preset)));
+}
 for (const control of [release, ambience, room]) {
   control.addEventListener('input', () => changeSettings({
     release: instrument === 'drums' ? 0 : release.valueAsNumber,
