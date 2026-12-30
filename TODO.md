@@ -77,3 +77,5 @@
 [2026-12-13 공통 지침과 TODO 점검](todo_logs/todo_log_2026-12-13.md#project-guidance-review)
 
 [공통 개발 사전 조회 지침 최신화](todo_logs/todo_log_2026-12-21.md#공통-개발-사전-조회-지침-최신화)
+
+[2026-12-30 공통 사전 적용과 검증 경험 기록](todo_logs/todo_log_2026-12-30.md#공통-사전-적용과-검증-경험-기록)
