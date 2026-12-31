@@ -363,3 +363,9 @@ npm run build
 - 앱은 Tone.js 15.1.22를 사용하고, 개발 서버 및 빌드에는 Vite 8.3.8을 사용합니다. 둘 다 MIT 라이선스로 상업적 사용이 가능하며, 사본을 재배포할 때 저작권과 라이선스 고지를 포함해야 합니다. [Tone.js 라이선스](https://github.com/Tonejs/Tone.js/blob/15.1.22/LICENSE.md) · [Vite 라이선스](https://github.com/vitejs/vite/blob/v8.3.8/LICENSE)
 - 브라우저 번들에 포함된 패키지의 라이선스는 MIT와 0BSD입니다. `npm run build`가 `dist/third-party-licenses.md`를 생성합니다. 배포할 때 이 파일을 `dist/`에 함께 포함합니다. [Vite 라이선스 출력 옵션](https://vite.dev/config/build-options.html#build-license)
 - 잠금 파일에 기록된 개발 도구의 간접 의존성에도 상업적 사용이 허용됩니다. 개발 도구 자체를 재배포할 때는 MPL-2.0의 해당 소스 제공 조건 등 각 패키지의 라이선스 조건을 따릅니다. [Mozilla MPL FAQ](https://www.mozilla.org/en-US/MPL/2.0/FAQ/)
+
+## 반복 실행과 디스크 사용량
+
+1. 개발 전과 검증 직전에 저장소 전체와 `node_modules/.cache/storage-verify/`의 파일 수와 바이트 합계를 기록한다. 숨김 파일을 포함하고 `.git`과 링크는 제외한다. 공유 캐시와 가상 디스크는 별도로 표시한다.
+2. 저장소 루트에서 `npm.cmd run build -- --outDir node_modules/.cache/storage-verify` 명령을 같은 조건으로 두 번 실행한다. 각 실행 후 같은 범위를 측정하고 새 경로가 계속 생기는지 확인한다. 다른 작업이 파일을 생성한다면 해당 출력도 따로 측정한다.
+3. 기존 배포 폴더를 유지한다. 시험 전용 경로가 비어 있는지 확인한 뒤 두 실행에서 재사용하고, 비교 후 이번 출력만 정리한다. 정리 전후 수치와 보존 이유, 재검증 결과는 날짜별 작업 로그에 남긴다.
