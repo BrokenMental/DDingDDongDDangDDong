@@ -51,7 +51,7 @@
 
 ## 다음 작업
 
-현재 확정된 다음 작업은 없다.
+- [ ] **사전 검토 · 피아노 롤 편집 복구** — 다음 편집기 변경에서 [BeepBox](https://github.com/BrokenMental/dev-root-base/blob/29a0c31ec88c0cc62e22c02c614a31eba300554a/dev-knowledge-base/production-tools.md#음향-참고-자료)의 작업 재개 흐름과 [dnd kit](https://github.com/BrokenMental/dev-root-base/blob/29a0c31ec88c0cc62e22c02c614a31eba300554a/dev-knowledge-base/production-tools.md#화면-디자인과-입력-반응-참고-자료)의 키보드 이동·취소 방식을 참고한다. 직접 만든 짧은 음표 예제로 트랙 이동 후 취소·다시 실행 시 선택과 재생 위치가 복구되는지 확인한다. 곡 데이터가 포함된 공유 URL은 공개하지 않는다. [검토 기록](todo_logs/todo_log_2027-01-02.md#개발-도구-사전-검토-항목-추가)
 
 ## 완료한 작업
 
